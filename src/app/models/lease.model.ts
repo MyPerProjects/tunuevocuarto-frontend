@@ -1,17 +1,16 @@
 import { Tenant } from './tenant.model';
 
-export interface LeaseSummary {
-  leaseId: number;
-  tenantName: string;
-  propertyName: string;
-  unitNumber: string;
-  monthlyRent: number;
-  paymentStatus: string;
-  startDate: string;
-  nextPaymentDate: string;
+export interface LeasePayment {
+  id: number;
+  periodYear: number;
+  periodMonth: number;
+  amount: number;
+  dueDate: string;
+  status: 'pendiente' | 'pagado';
+  paidAt?: string | null;
+  createdAt: string;
 }
 
-// Estructura para la tabla general con filtros avanzados
 export interface Lease {
   id: number;
   startDate: string;
@@ -20,14 +19,14 @@ export interface Lease {
   paymentStatus: 'al_dia' | 'pendiente';
   monthlyRent: number;
   createdAt: string;
-  tenant: Tenant;
-  unit: {
+  tenant?: Tenant;
+  unit?: {
     id: number;
     unitNumber: string;
     type: string;
-    floor: {
+    floor?: {
       level: number;
-      property: {
+      property?: {
         id: number;
         name: string;
       };

@@ -1,58 +1,107 @@
-<div class="welcome-container">
-  <div class="hero-card">
-    <div class="brand-header">
-      <div class="logo-wrapper">
-        <mat-icon class="main-logo">home_work</mat-icon>
-      </div>
-      <h1>CuarTech</h1>
-      <p class="tagline">Gestión de Alquileres</p>
-    </div>
+<div
+  class="relative min-h-screen flex items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950 px-4 py-10 transition-colors duration-300"
+>
+  <!-- Resplandor sutil ambiental -->
+  <div
+    class="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-96 w-[38rem] rounded-full bg-emerald-400/15 dark:bg-emerald-500/10 blur-3xl"
+  ></div>
 
-    <div class="content-body">
-      <p class="description">
-        Administra tus unidades de forma sencilla, rápida y con automatización inteligente.
+  <!-- Botón de cambio de tema -->
+  <button
+    type="button"
+    (click)="theme.toggleTheme()"
+    class="absolute top-5 right-5 inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 shadow-xs hover:border-emerald-300 dark:hover:border-emerald-700 hover:text-emerald-700 dark:hover:text-emerald-400 transition cursor-pointer"
+    [attr.aria-label]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+  >
+    <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">
+      {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
+    </mat-icon>
+    <span class="hidden sm:inline">{{ theme.isDark() ? 'Claro' : 'Oscuro' }}</span>
+  </button>
+
+  <!-- Tarjeta principal -->
+  <div
+    class="relative z-10 w-full max-w-md rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl p-8 sm:p-10 shadow-2xl shadow-slate-200/60 dark:shadow-black/50"
+  >
+    <div class="flex flex-col items-center text-center">
+      <div
+        class="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/30"
+      >
+        <mat-icon class="!text-[34px] !w-[34px] !h-[34px]">home_work</mat-icon>
+      </div>
+
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        CuarTech
+      </h1>
+      <span
+        class="mt-1.5 inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-3 py-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400"
+      >
+        Gestión de Alquileres
+      </span>
+
+      <p class="mt-6 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-400">
+        Controla tus habitaciones, contratos e ingresos mensuales con recordatorios automáticos por
+        WhatsApp.
       </p>
 
-      <div class="features-grid">
-        <div class="feature-tag">
-          <mat-icon>check_circle</mat-icon>
-          <span>40+ Unidades</span>
-        </div>
-        <div class="feature-tag">
-          <mat-icon>bolt</mat-icon>
-          <span>WhatsApp Bot</span>
-        </div>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300"
+        >
+          <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-emerald-600 dark:text-emerald-400">
+            domain
+          </mat-icon>
+          Control por pisos
+        </span>
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300"
+        >
+          <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-emerald-600 dark:text-emerald-400">
+            bolt
+          </mat-icon>
+          Cobros WhatsApp
+        </span>
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300"
+        >
+          <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-emerald-600 dark:text-emerald-400">
+            insights
+          </mat-icon>
+          Historial real
+        </span>
       </div>
     </div>
 
-    <div class="auth-actions">
-      <button mat-button class="google-btn" (click)="loginWithGoogle()">
-        <div class="btn-content">
-          <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-              fill="#4285F4"
-            />
-            <path
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              fill="#34A853"
-            />
-            <path
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-              fill="#FBBC05"
-            />
-            <path
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-              fill="#EA4335"
-            />
-          </svg>
-          <span class="btn-text">Continuar con Google</span>
-        </div>
+    <div class="mt-8">
+      <button
+        type="button"
+        (click)="loginWithGoogle()"
+        class="group flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-5 py-3.5 text-sm font-semibold text-slate-800 dark:text-slate-100 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-500 hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-[0.99] transition cursor-pointer"
+      >
+        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+            fill="#4285F4"
+          />
+          <path
+            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+            fill="#34A853"
+          />
+          <path
+            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+            fill="#FBBC05"
+          />
+          <path
+            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+            fill="#EA4335"
+          />
+        </svg>
+        <span>Continuar con Google</span>
       </button>
     </div>
 
-    <div class="footer-simple">
-      <p>Potenciado por CuarTech System</p>
+    <div class="mt-8 border-t border-slate-100 dark:border-slate-800 pt-5 text-center">
+      <p class="text-xs text-slate-400 dark:text-slate-500">Potenciado por CuarTech System</p>
     </div>
   </div>
 </div>

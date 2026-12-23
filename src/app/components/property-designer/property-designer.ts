@@ -1,15 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PropertyService } from '../../services/property';
 import { Property, Floor, Unit } from '../../models/property.model';
 import { Router } from '@angular/router';
+import { extractApiErrorMessage } from '../../core/utils/error.util';
 
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 interface FloorMatrix {
   floorNumber: number;
@@ -21,21 +19,15 @@ interface FloorMatrix {
 @Component({
   selector: 'app-property-designer',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatCardModule,
-    MatIconModule,
-  ],
+  imports: [CommonModule, FormsModule, MatIconModule, MatSnackBarModule],
   templateUrl: './property-designer.html',
   styleUrl: './property-designer.css',
 })
 export class PropertyDesignerComponent {
   private propertyService = inject(PropertyService);
   private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
+  private cdr = inject(ChangeDetectorRef);
 
   propertyName = '';
   propertyAddress = '';
@@ -44,6 +36,7 @@ export class PropertyDesignerComponent {
 
   generatedFloors: Floor[] = [];
   isGenerated = false;
+  saving = false;
 
   addFloorRow() {
     const nextFloor = this.floorsMatrix.length + 1;
@@ -72,7 +65,11 @@ export class PropertyDesignerComponent {
     }
 
     if (totalUnitsAcumuladas <= 0) {
-      alert('No puedes generar un desglose vacío. Añade al menos una unidad en algún piso.');
+      this.snackBar.open(
+        'No puedes generar un desglose vacío. Añade al menos una unidad en algún piso.',
+        'Cerrar',
+        { duration: 3500 },
+      );
       this.isGenerated = false;
       return;
     }
@@ -127,36 +124,64 @@ export class PropertyDesignerComponent {
   }
 
   saveProperty() {
-    if (!this.propertyName || !this.propertyAddress) {
-      alert('Por favor, completa el nombre y la dirección de la propiedad.');
+    if (this.saving) return;
+
+    if (!this.propertyName.trim() || !this.propertyAddress.trim()) {
+      this.snackBar.open('Por favor, completa el nombre y la dirección de la propiedad.', 'Cerrar', {
+        duration: 3500,
+      });
       return;
     }
 
     if (this.generatedFloors.length === 0 || !this.isGenerated) {
-      alert('Primero debes generar el desglose de unidades.');
+      this.snackBar.open('Primero debes generar el desglose de unidades.', 'Cerrar', {
+        duration: 3500,
+      });
+      return;
+    }
+
+    const hasInvalidPrice = this.generatedFloors.some((f) =>
+      f.units.some((u) => !Number(u.price) || Number(u.price) <= 0),
+    );
+    if (hasInvalidPrice) {
+      this.snackBar.open('Todas las unidades deben tener un precio mayor a S/ 0.', 'Cerrar', {
+        duration: 4000,
+      });
       return;
     }
 
     const propertyPayload: Property = {
-      name: this.propertyName,
-      address: this.propertyAddress,
+      name: this.propertyName.trim(),
+      address: this.propertyAddress.trim(),
       floors: this.generatedFloors.map((f) => ({
         level: f.level,
         units: f.units.map((u) => ({
           ...u,
+          unitNumber: u.unitNumber.trim(),
           price: Number(u.price),
         })),
       })),
     };
 
+    this.saving = true;
+    this.cdr.detectChanges();
+
     this.propertyService.create(propertyPayload).subscribe({
       next: () => {
-        alert('¡Propiedad guardada con éxito!');
-        this.router.navigate(['/dashboard']);
+        this.saving = false;
+        this.snackBar.open('¡Propiedad e inventario guardados con éxito!', 'Cerrar', {
+          duration: 3500,
+        });
+        this.router.navigate(['/properties']);
       },
       error: (err) => {
-        console.error(err);
-        alert('Error al guardar: ' + (err.error?.message || 'Verifica los datos'));
+        this.saving = false;
+        this.cdr.detectChanges();
+        this.snackBar.open(
+          extractApiErrorMessage(err, 'Error al guardar la propiedad. Verifica los datos.'),
+          'Cerrar',
+          { duration: 4500 },
+        );
       },
     });
   }

@@ -1,58 +1,144 @@
-<div class="qr-wrapper">
-  <mat-card class="qr-card mat-elevation-z4">
-    <div class="qr-header">
-      <mat-icon color="primary" class="logo-icon">whatsapp</mat-icon>
-      <h2>Vincular Con WhatsApp</h2>
-      <p>Conecta el sistema en tiempo real para automatizar los mensajes hacia los inquilinos.</p>
+<div class="flex justify-center py-4 sm:py-8">
+  <div
+    class="w-full max-w-lg rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm"
+  >
+    <!-- Cabecera -->
+    <div class="flex flex-col items-center text-center">
+      <div
+        class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+      >
+        <mat-icon class="!text-[30px] !w-[30px] !h-[30px]">chat</mat-icon>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+        Vincular con WhatsApp
+      </h1>
+      <p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-sm">
+        Conecta tu número para enviar recordatorios de cobro y confirmaciones automáticamente.
+      </p>
     </div>
 
-    <hr class="divider" />
+    <div class="my-6 border-t border-slate-100 dark:border-slate-800"></div>
 
-    <div class="qr-body">
-      <div *ngIf="status === 'LOADING'" class="status-container">
-        <mat-spinner diameter="60"></mat-spinner>
-        <p class="loading-text">Iniciando el motor de WhatsApp Web...</p>
+    <!-- Estado LOADING -->
+    <div *ngIf="status === 'LOADING'" class="flex flex-col items-center justify-center py-10 gap-4">
+      <mat-spinner diameter="48"></mat-spinner>
+      <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
+        Conectando y sincronizando con WhatsApp...
+      </p>
+    </div>
+
+    <!-- Estado DISCONNECTED (QR) -->
+    <div *ngIf="status === 'DISCONNECTED'" class="flex flex-col items-center gap-6">
+      <!-- Fondo blanco obligatorio para lectura instantánea del QR también en Modo Oscuro -->
+      <div
+        *ngIf="qrCodeDataUrl"
+        class="rounded-2xl border border-slate-200 bg-white p-4 shadow-md shadow-slate-200/60 dark:shadow-black/40"
+      >
+        <img [src]="qrCodeDataUrl" alt="Código QR de WhatsApp" class="block h-60 w-60 rounded-lg" />
       </div>
 
-      <div *ngIf="status === 'DISCONNECTED'" class="status-container">
-        <div class="qr-frame" *ngIf="qrCodeDataUrl">
-          <img [src]="qrCodeDataUrl" alt="Escanear Código QR Nativo" />
-        </div>
-
-        <div class="qr-frame-placeholder" *ngIf="!qrCodeDataUrl">
-          <mat-spinner diameter="40"></mat-spinner>
-          <p class="loading-text">Esperando código QR del servidor...</p>
-        </div>
-
-        <div class="instructions">
-          <ol>
-            <li>Abre WhatsApp en tu teléfono celular.</li>
-            <li>Toca <b>Menú</b> o <b>Ajustes</b> y selecciona <b>Dispositivos vinculados</b>.</li>
-            <li>Apunta la cámara de tu celular hacia esta pantalla para escanear el código.</li>
-          </ol>
-        </div>
+      <div
+        *ngIf="!qrCodeDataUrl"
+        class="flex h-64 w-64 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50"
+      >
+        <mat-spinner diameter="36"></mat-spinner>
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Generando código QR...
+        </p>
       </div>
 
-      <div *ngIf="status === 'CONNECTED'" class="status-container success-state">
-        <div class="success-icon-badge">
-          <mat-icon>check_circle</mat-icon>
-        </div>
-        <h3>¡Dispositivo Vinculado!</h3>
-        <p class="success-subtitle">El sistema está conectado a tu número móvil correctamente.</p>
-        <span class="badge-online">SISTEMA EN LÍNEA</span>
+      <div
+        class="w-full rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-4 text-left"
+      >
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+          Pasos para vincular
+        </p>
+        <ol class="m-0 pl-4 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+          <li>Abre <strong class="text-slate-900 dark:text-white">WhatsApp</strong> en tu celular.</li>
+          <li>
+            Toca <strong class="text-slate-900 dark:text-white">Menú</strong> o
+            <strong class="text-slate-900 dark:text-white">Ajustes</strong> y elige
+            <strong class="text-slate-900 dark:text-white">Dispositivos vinculados</strong>.
+          </li>
+          <li>Apunta la cámara hacia este código QR para conectar al instante.</li>
+        </ol>
+      </div>
+    </div>
 
-        <div class="logout-action-container" style="margin-top: 24px; width: 100%">
+    <!-- Estado CONNECTED -->
+    <div *ngIf="status === 'CONNECTED'" class="flex flex-col items-center text-center py-2">
+      <div
+        class="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 ring-8 ring-emerald-50 dark:ring-emerald-500/10"
+      >
+        <mat-icon class="!text-[44px] !w-[44px] !h-[44px]">check_circle</mat-icon>
+      </div>
+
+      <h3 class="text-xl font-extrabold text-slate-900 dark:text-white m-0">
+        ¡Dispositivo Vinculado!
+      </h3>
+      <p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+        Tu WhatsApp está conectado y listo para enviar avisos automáticos.
+      </p>
+
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <span
+          class="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 px-4 py-1.5 text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-300"
+        >
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          SISTEMA EN LÍNEA
+        </span>
+
+        <span
+          *ngIf="connectedPhone"
+          class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"
+        >
+          <mat-icon class="!text-[15px] !w-[15px] !h-[15px] text-emerald-600 dark:text-emerald-400">
+            phone_iphone
+          </mat-icon>
+          {{ connectedPhone }}
+        </span>
+      </div>
+
+      <!-- Tarjeta de envío de mensaje de prueba -->
+      <div
+        class="mt-6 w-full rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-4 text-left space-y-3"
+      >
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 m-0">
+            Probar envío de WhatsApp
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+            Déjalo vacío para enviarte la prueba a tu propio número vinculado o escribe otro celular.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="tel"
+            [(ngModel)]="testPhoneInput"
+            placeholder="Opcional: 987654321"
+            class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+          />
           <button
-            mat-stroked-button
-            color="warn"
-            (click)="onLogout()"
-            style="width: 100%; border-radius: 8px; padding: 8px 0"
+            type="button"
+            [disabled]="sendingTest"
+            (click)="sendTestMessage()"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer shrink-0"
           >
-            <mat-icon style="margin-right: 8px">logout</mat-icon>
-            Cerrar Sesión de WhatsApp
+            <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">send</mat-icon>
+            {{ sendingTest ? 'Enviando...' : 'Enviar prueba' }}
           </button>
         </div>
       </div>
+
+      <button
+        type="button"
+        (click)="onLogout()"
+        class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
+      >
+        <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">logout</mat-icon>
+        Cerrar Sesión de WhatsApp
+      </button>
     </div>
-  </mat-card>
+  </div>
 </div>

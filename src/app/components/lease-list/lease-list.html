@@ -1,179 +1,369 @@
-<div class="list-wrapper">
-  <div class="header-section">
-    <h1>Contratos de Alquiler</h1>
-    <button mat-fab extended class="btn-limon-fab" (click)="goToCreate()">
-      <mat-icon>vpn_key</mat-icon>
+<div class="space-y-6">
+  <!-- Encabezado -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+        Contratos de Alquiler
+      </h1>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        Controla mensualidades, pagos al día, historial y finalización de alquileres.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="goToCreate()"
+      class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/25 transition cursor-pointer"
+    >
+      <mat-icon class="!text-[20px] !w-[20px] !h-[20px]">vpn_key</mat-icon>
       Generar Contrato
     </button>
   </div>
 
-  <mat-card class="filter-card">
-    <div class="filter-grid-mobile">
-      <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Filtrar por Propiedad</mat-label>
-        <mat-select [(ngModel)]="selectedProperty" (selectionChange)="applyFilters()">
-          <mat-option [value]="undefined">-- Todas las propiedades --</mat-option>
-          <mat-option *ngFor="let prop of properties" [value]="prop.id">{{ prop.name }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Estado Contrato</mat-label>
-        <mat-select [(ngModel)]="selectedStatus" (selectionChange)="onStatusChange()">
-          <mat-option value="">-- Todos --</mat-option>
-          <mat-option value="activo">Activos</mat-option>
-          <mat-option value="finalizado">Finalizados</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field
-        appearance="outline"
-        class="filter-field"
-        [ngClass]="{ 'field-disabled': selectedStatus === 'finalizado' }"
+  <!-- Filtros y Buscador -->
+  <div
+    class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-4"
+  >
+    <!-- Buscador instantáneo -->
+    <div class="relative">
+      <mat-icon
+        class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 !text-[20px] !w-[20px] !h-[20px] text-slate-400"
       >
-        <mat-label>Estado Recibo</mat-label>
-        <mat-select
-          [(ngModel)]="selectedPaymentStatus"
-          (selectionChange)="applyFilters()"
-          [disabled]="selectedStatus === 'finalizado'"
-        >
-          <mat-option value="">-- Todos --</mat-option>
-          <mat-option value="al_dia">Al día</mat-option>
-          <mat-option value="pendiente">Pendientes</mat-option>
-        </mat-select>
-      </mat-form-field>
+        search
+      </mat-icon>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Buscar por inquilino, DNI, cuarto (ej. C-101) o edificio..."
+        class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 pl-11 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
+      />
+      <button
+        *ngIf="searchTerm"
+        type="button"
+        (click)="searchTerm = ''"
+        class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+        aria-label="Limpiar búsqueda"
+      >
+        <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">close</mat-icon>
+      </button>
     </div>
-  </mat-card>
 
-  @if (!isMobile) {
-    <mat-card class="table-card">
-      <div class="responsive-table-container">
-        <table mat-table [dataSource]="leases" class="custom-table">
-          <ng-container matColumnDef="tenant">
-            <th mat-header-cell *matHeaderCellDef>Inquilino</th>
-            <td mat-cell *matCellDef="let lease" class="tenant-cell">
-              <span class="main-name"
-                >{{ lease.tenant?.firstName }} {{ lease.tenant?.lastName }}</span
-              >
-              <span class="sub-dni">DNI: {{ lease.tenant?.dni }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="room">
-            <th mat-header-cell *matHeaderCellDef>Ubicación</th>
-            <td mat-cell *matCellDef="let lease" class="room-cell">
-              <span class="room-code">{{ lease.unit?.unitNumber }}</span>
-              <span class="property-subtext">{{ lease.unit?.floor?.property?.name }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="rent">
-            <th mat-header-cell *matHeaderCellDef>Mensualidad</th>
-            <td mat-cell *matCellDef="let lease" class="rent-amount">S/ {{ lease.monthlyRent }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef class="text-center">Estado</th>
-            <td mat-cell *matCellDef="let lease" class="text-center">
-              <span *ngIf="lease.status === 'finalizado'" class="badge badge-grey">Finalizado</span>
-              <span
-                *ngIf="lease.status === 'activo'"
-                class="badge clickable-badge"
-                [ngClass]="lease.paymentStatus === 'al_dia' ? 'badge-green' : 'badge-red'"
-                (click)="togglePaymentStatus(lease)"
-                matTooltip="Toca para alternar estado de pago de forma segura"
-              >
-                {{ lease.paymentStatus === 'al_dia' ? 'Al día' : 'Pendiente' }}
-              </span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="text-center">Acciones</th>
-            <td mat-cell *matCellDef="let lease" class="text-center actions-cell">
-              <div class="actions-group-desktop">
-                <button
-                  *ngIf="lease.status === 'activo'"
-                  mat-icon-button
-                  class="btn-terminate"
-                  (click)="terminateContract(lease.id)"
-                  matTooltip="Finalizar alquiler y desalojar cuarto"
-                >
-                  <mat-icon>no_meeting_room</mat-icon>
-                </button>
-                <button
-                  mat-icon-button
-                  color="warn"
-                  (click)="deleteContract(lease.id)"
-                  matTooltip="Borrar por error de registro"
-                >
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </div>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Propiedad
+        </label>
+        <select
+          [(ngModel)]="selectedProperty"
+          (ngModelChange)="applyFilters()"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none transition"
+        >
+          <option [ngValue]="undefined">Todas las propiedades</option>
+          <option *ngFor="let prop of properties" [ngValue]="prop.id">{{ prop.name }}</option>
+        </select>
       </div>
-    </mat-card>
-  } @else {
-    <div class="mobile-cards-container">
-      <mat-card *ngFor="let lease of leases" class="lease-mobile-card">
-        <div class="card-row font-bold-name-mobile">
-          {{ lease.tenant.firstName }} {{ lease.tenant.lastName }}
-          <span class="sub-dni-mobile">DNI: {{ lease.tenant.dni }}</span>
-        </div>
 
-        <div class="card-row">
-          <span class="label-text">Ubicación</span>
-          <div class="value-text text-right">
-            <span class="room-code">{{ lease.unit.unitNumber }}</span>
-            <span class="property-subtext">{{ lease.unit.floor.property.name }}</span>
-          </div>
-        </div>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Estado del Contrato
+        </label>
+        <select
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onStatusChange()"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none transition"
+        >
+          <option value="">Todos</option>
+          <option value="activo">Activos</option>
+          <option value="finalizado">Finalizados</option>
+        </select>
+      </div>
 
-        <div class="card-row">
-          <span class="label-text">Mensualidad</span>
-          <span class="value-text rent-amount">S/ {{ lease.monthlyRent }}</span>
-        </div>
+      <div [class.opacity-50]="selectedStatus === 'finalizado'">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Estado del Recibo
+        </label>
+        <select
+          [(ngModel)]="selectedPaymentStatus"
+          (ngModelChange)="applyFilters()"
+          [disabled]="selectedStatus === 'finalizado'"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none disabled:cursor-not-allowed transition"
+        >
+          <option value="">Todos</option>
+          <option value="al_dia">Al día</option>
+          <option value="pendiente">Pendientes</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
-        <div class="card-row">
-          <span class="label-text">Estado Recibo</span>
-          <div class="value-text">
-            <span *ngIf="lease.status === 'finalizado'" class="badge badge-grey">Finalizado</span>
-            <span
-              *ngIf="lease.status === 'activo'"
-              class="badge clickable-badge"
-              [ngClass]="lease.paymentStatus === 'al_dia' ? 'badge-green' : 'badge-red'"
-              (click)="togglePaymentStatus(lease)"
+  <!-- Estado vacío -->
+  <div
+    *ngIf="filteredLeases.length === 0"
+    class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-16 px-6 text-center"
+  >
+    <div
+      class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+    >
+      <mat-icon class="!text-[30px] !w-[30px] !h-[30px]">description</mat-icon>
+    </div>
+    <h3 class="text-lg font-bold text-slate-900 dark:text-white m-0">No se encontraron contratos</h3>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      Ajusta los filtros o genera un nuevo contrato para empezar.
+    </p>
+  </div>
+
+  <!-- Tabla Desktop -->
+  <div
+    *ngIf="filteredLeases.length > 0"
+    class="hidden md:block overflow-hidden rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
+  >
+    <table class="w-full border-collapse text-left">
+      <thead>
+        <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Inquilino
+          </th>
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Ubicación
+          </th>
+          <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Mensualidad / Día de Pago
+          </th>
+          <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Estado
+          </th>
+          <th class="px-6 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Acciones
+          </th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+        <tr
+          *ngFor="let lease of filteredLeases"
+          class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+        >
+          <td class="px-6 py-4">
+            <p class="text-sm font-bold text-slate-900 dark:text-white m-0">
+              {{ lease.tenant?.firstName }} {{ lease.tenant?.lastName }}
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+              DNI: {{ lease.tenant?.dni }}
+            </p>
+          </td>
+
+          <td class="px-6 py-4">
+            <p class="text-sm font-extrabold text-sky-600 dark:text-sky-400 m-0">
+              {{ lease.unit?.unitNumber }}
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+              {{ lease.unit?.floor?.property?.name }}
+            </p>
+          </td>
+
+          <td class="px-6 py-4">
+            <p class="text-sm font-bold text-slate-900 dark:text-white m-0">
+              S/ {{ lease.monthlyRent | number: '1.2-2' }}
+            </p>
+            <p
+              *ngIf="getBillingDay(lease.startDate) as day"
+              class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5"
             >
-              {{ lease.paymentStatus === 'al_dia' ? 'Al día' : 'Pendiente' }}
+              Paga los días <strong class="text-slate-700 dark:text-slate-200">{{ day }}</strong>
+            </p>
+          </td>
+
+          <td class="px-6 py-4 text-center">
+            <span
+              *ngIf="lease.status === 'finalizado'"
+              class="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-400"
+            >
+              Finalizado
             </span>
-          </div>
+
+            <button
+              *ngIf="lease.status === 'activo'"
+              type="button"
+              [disabled]="busyLeaseId === lease.id"
+              (click)="togglePaymentStatus(lease)"
+              matTooltip="Toca para alternar entre Al día y Pendiente"
+              class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold active:scale-95 disabled:opacity-50 transition cursor-pointer"
+              [ngClass]="
+                lease.paymentStatus === 'al_dia'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+                  : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25'
+              "
+            >
+              <span
+                class="h-1.5 w-1.5 rounded-full"
+                [ngClass]="lease.paymentStatus === 'al_dia' ? 'bg-emerald-500' : 'bg-rose-500'"
+              ></span>
+              {{ lease.paymentStatus === 'al_dia' ? 'Al día' : 'Pendiente' }}
+            </button>
+          </td>
+
+          <td class="px-6 py-4">
+            <div class="flex items-center justify-center gap-2">
+              <button
+                *ngIf="lease.status === 'activo' && lease.paymentStatus === 'pendiente'"
+                type="button"
+                [disabled]="busyLeaseId === lease.id"
+                (click)="resendReminder(lease)"
+                matTooltip="Reenviar recordatorio de cobro por WhatsApp"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/15 disabled:opacity-50 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">send</mat-icon>
+              </button>
+
+              <button
+                type="button"
+                (click)="openPaymentHistory(lease)"
+                matTooltip="Ver historial de pagos"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">receipt_long</mat-icon>
+              </button>
+
+              <button
+                *ngIf="lease.status === 'activo'"
+                type="button"
+                [disabled]="busyLeaseId === lease.id"
+                (click)="terminateContract(lease.id)"
+                matTooltip="Finalizar alquiler y liberar cuarto"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 dark:border-sky-500/30 text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/15 disabled:opacity-50 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">no_meeting_room</mat-icon>
+              </button>
+
+              <button
+                type="button"
+                [disabled]="busyLeaseId === lease.id"
+                (click)="deleteContract(lease.id)"
+                matTooltip="Eliminar contrato por error de registro"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 disabled:opacity-50 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">delete</mat-icon>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tarjetas Móvil -->
+  <div *ngIf="filteredLeases.length > 0" class="grid grid-cols-1 gap-4 md:hidden">
+    <div
+      *ngFor="let lease of filteredLeases"
+      class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4"
+    >
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="min-w-0">
+          <p class="truncate text-base font-bold text-slate-900 dark:text-white m-0">
+            {{ lease.tenant?.firstName }} {{ lease.tenant?.lastName }}
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+            DNI: {{ lease.tenant?.dni }}
+          </p>
         </div>
 
-        <div class="card-actions-mobile">
+        <span
+          *ngIf="lease.status === 'finalizado'"
+          class="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-400"
+        >
+          Finalizado
+        </span>
+
+        <button
+          *ngIf="lease.status === 'activo'"
+          type="button"
+          [disabled]="busyLeaseId === lease.id"
+          (click)="togglePaymentStatus(lease)"
+          class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold active:scale-95 transition cursor-pointer"
+          [ngClass]="
+            lease.paymentStatus === 'al_dia'
+              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
+          "
+        >
+          <span
+            class="h-1.5 w-1.5 rounded-full"
+            [ngClass]="lease.paymentStatus === 'al_dia' ? 'bg-emerald-500' : 'bg-rose-500'"
+          ></span>
+          {{ lease.paymentStatus === 'al_dia' ? 'Al día' : 'Pendiente' }}
+        </button>
+      </div>
+
+      <div class="space-y-2 text-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Ubicación</span>
+          <span class="font-bold text-right text-slate-900 dark:text-white">
+            <span class="text-sky-600 dark:text-sky-400">{{ lease.unit?.unitNumber }}</span> ·
+            {{ lease.unit?.floor?.property?.name }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Mensualidad</span>
+          <span class="font-extrabold text-slate-900 dark:text-white">
+            S/ {{ lease.monthlyRent | number: '1.2-2' }}
+          </span>
+        </div>
+
+        <div
+          *ngIf="getBillingDay(lease.startDate) as day"
+          class="flex items-center justify-between gap-2"
+        >
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Día de pago</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-200">
+            Día {{ day }} de cada mes
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <button
+          *ngIf="lease.status === 'activo' && lease.paymentStatus === 'pendiente'"
+          type="button"
+          [disabled]="busyLeaseId === lease.id"
+          (click)="resendReminder(lease)"
+          class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 py-2.5 text-xs font-bold text-amber-700 dark:text-amber-300 disabled:opacity-50 cursor-pointer"
+        >
+          <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">send</mat-icon>
+          Reenviar Recordatorio WhatsApp
+        </button>
+
+        <button
+          type="button"
+          (click)="openPaymentHistory(lease)"
+          class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer"
+        >
+          <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">receipt_long</mat-icon>
+          Historial de Pagos
+        </button>
+
+        <div class="grid gap-2" [ngClass]="lease.status === 'activo' ? 'grid-cols-2' : 'grid-cols-1'">
           <button
             *ngIf="lease.status === 'activo'"
-            mat-button
-            class="btn-terminate-mobile"
+            type="button"
+            [disabled]="busyLeaseId === lease.id"
             (click)="terminateContract(lease.id)"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 py-2.5 text-xs font-bold text-sky-700 dark:text-sky-300 disabled:opacity-50 cursor-pointer"
           >
-            <mat-icon>no_meeting_room</mat-icon>
-            <span>Finalizar Contrato</span>
+            <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">no_meeting_room</mat-icon>
+            Finalizar
           </button>
-          <button mat-button class="btn-delete-mobile" (click)="deleteContract(lease.id)">
-            <mat-icon>delete</mat-icon>
-            <span>Eliminar Registro</span>
+
+          <button
+            type="button"
+            [disabled]="busyLeaseId === lease.id"
+            (click)="deleteContract(lease.id)"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 py-2.5 text-xs font-bold text-rose-600 dark:text-rose-400 disabled:opacity-50 cursor-pointer"
+          >
+            <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">delete</mat-icon>
+            Eliminar
           </button>
         </div>
-      </mat-card>
+      </div>
     </div>
-  }
-
-  <div *ngIf="leases.length === 0" class="empty-state-text">
-    No se encontraron contratos con los filtros seleccionados.
   </div>
 </div>

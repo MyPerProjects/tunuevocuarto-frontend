@@ -1,97 +1,138 @@
-<div class="profile-container">
-  <mat-card class="profile-card">
-    <mat-card-header>
-      <mat-card-title>Mi Perfil</mat-card-title>
-      <mat-card-subtitle>Gestiona tus datos personales y métodos de pago</mat-card-subtitle>
-    </mat-card-header>
+<div class="max-w-2xl mx-auto py-2 sm:py-6">
+  <div
+    class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-xs"
+  >
+    <div class="mb-6">
+      <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+        Mi Perfil
+      </h1>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        Gestiona tus datos personales y los medios de pago que se envían en tus avisos de WhatsApp.
+      </p>
+    </div>
 
-    <mat-card-content>
-      <form [formGroup]="profileForm" class="profile-form" novalidate>
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Nombre</mat-label>
-            <input matInput formControlName="firstName" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Apellido</mat-label>
-            <input matInput formControlName="lastName" />
-          </mat-form-field>
+    <form [formGroup]="profileForm" class="space-y-5" novalidate>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Nombre
+          </label>
+          <input
+            formControlName="firstName"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed"
+          />
         </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Apellido
+          </label>
+          <input
+            formControlName="lastName"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed"
+          />
+        </div>
+      </div>
 
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Correo Electrónico</mat-label>
-          <input matInput formControlName="email" />
-          <mat-icon matSuffix class="field-icon">email</mat-icon>
-        </mat-form-field>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Correo Electrónico
+        </label>
+        <input
+          formControlName="email"
+          class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed"
+        />
+      </div>
 
-        <mat-divider class="form-divider"></mat-divider>
-
-        <h3 class="section-title">Métodos de Cobro</h3>
-        <p class="section-subtitle">
+      <div class="pt-4 border-t border-slate-100 dark:border-slate-800">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">Métodos de Cobro</h3>
+        <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           Estos datos se incluirán automáticamente en los recordatorios de WhatsApp.
         </p>
+      </div>
 
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Número de Yape</mat-label>
-            <input
-              matInput
-              formControlName="yapeNumber"
-              placeholder="Ej: 987654321"
-              maxlength="9"
-            />
-            <mat-icon matSuffix class="field-icon">phone_android</mat-icon>
-            <mat-hint class="hint-text">Obligatorio (9 dígitos)</mat-hint>
-            <mat-error
-              *ngIf="
-                profileForm.get('yapeNumber')?.invalid &&
-                (profileForm.get('yapeNumber')?.dirty || profileForm.get('yapeNumber')?.touched)
-              "
-            >
-              Debe empezar con 9 y tener exactamente 9 números.
-            </mat-error>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Cuenta BCP (Opcional)</mat-label>
-            <input
-              matInput
-              formControlName="bcpAccount"
-              placeholder="Ej: 19198765432109"
-              maxlength="14"
-            />
-            <mat-icon matSuffix class="field-icon">account_balance</mat-icon>
-            <mat-hint class="hint-text">14 dígitos numéricos sin guiones</mat-hint>
-            <mat-error
-              *ngIf="
-                profileForm.get('bcpAccount')?.invalid &&
-                (profileForm.get('bcpAccount')?.dirty || profileForm.get('bcpAccount')?.touched)
-              "
-            >
-              La cuenta BCP debe contener exactamente 14 números.
-            </mat-error>
-          </mat-form-field>
-        </div>
-
-        <div class="form-actions">
-          <button
-            mat-flat-button
-            class="btn-submit"
-            [disabled]="profileForm.invalid || loading"
-            (click)="saveChanges()"
-            type="button"
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Número de Yape *
+          </label>
+          <input
+            formControlName="yapeNumber"
+            placeholder="Ej: 987654321"
+            maxlength="9"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
+          />
+          <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Obligatorio (9 dígitos)</p>
+          <p
+            *ngIf="
+              profileForm.get('yapeNumber')?.invalid &&
+              (profileForm.get('yapeNumber')?.dirty || profileForm.get('yapeNumber')?.touched)
+            "
+            class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
           >
-            <mat-icon *ngIf="!loading">save</mat-icon>
-            <span>{{ loading ? 'Guardando...' : 'Guardar Cambios' }}</span>
-          </button>
-
-          <button mat-stroked-button class="btn-logout" (click)="logout()" type="button">
-            <mat-icon>logout</mat-icon>
-            <span>Cerrar Sesión</span>
-          </button>
+            Debe empezar con 9 y tener exactamente 9 números.
+          </p>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Cuenta BCP (Opcional)
+          </label>
+          <input
+            formControlName="bcpAccount"
+            placeholder="Ej: 19198765432109"
+            maxlength="14"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
+          />
+          <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">14 dígitos numéricos sin guiones</p>
+          <p
+            *ngIf="
+              profileForm.get('bcpAccount')?.invalid &&
+              (profileForm.get('bcpAccount')?.dirty || profileForm.get('bcpAccount')?.touched)
+            "
+            class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            La cuenta BCP debe contener exactamente 14 números.
+          </p>
+        </div>
+      </div>
+
+      <!-- Vista previa en vivo del mensaje de WhatsApp -->
+      <div
+        class="rounded-2xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 space-y-2.5"
+      >
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+          <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">chat</mat-icon>
+          <span>Vista previa del mensaje que recibirán tus inquilinos</span>
+        </div>
+        <div
+          class="rounded-2xl rounded-tl-sm bg-white dark:bg-slate-900 border border-emerald-100 dark:border-slate-800 px-4 py-3 text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line shadow-2xs"
+        >
+          {{ whatsappPreviewMessage }}
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-3 pt-5 border-t border-slate-100 dark:border-slate-800"
+      >
+        <button
+          type="button"
+          (click)="logout()"
+          class="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/10 px-5 py-3 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition cursor-pointer"
+        >
+          <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">logout</mat-icon>
+          Cerrar Sesión
+        </button>
+
+        <button
+          type="button"
+          [disabled]="profileForm.invalid || loading"
+          (click)="saveChanges()"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-6 py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer"
+        >
+          <mat-icon *ngIf="!loading" class="!text-[18px] !w-[18px] !h-[18px]">save</mat-icon>
+          <span>{{ loading ? 'Guardando...' : 'Guardar Cambios' }}</span>
+        </button>
+      </div>
+    </form>
+  </div>
 </div>

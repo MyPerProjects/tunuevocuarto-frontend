@@ -1,173 +1,495 @@
-<div class="header-section">
-  <h1>Mis Propiedades</h1>
-  <button mat-fab extended class="btn-limon-fab" (click)="goToDesigner()">
-    <mat-icon>add</mat-icon>
-    Nueva Propiedad
-  </button>
-</div>
+<div class="space-y-6">
+  <!-- Encabezado -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+        Mis Propiedades
+      </h1>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        Administra tus edificios, pisos, precios y disponibilidad de cuartos.
+      </p>
+    </div>
 
-<div class="property-grid">
-  <div *ngFor="let prop of properties" class="card-container" [class.expanded]="prop.isExpanded">
-    <mat-card class="property-card">
-      <img
-        mat-card-image
-        [src]="
-          prop.imageUrl ||
-          'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?q=80&w=1000&auto=format&fit=crop'
-        "
-        alt="Fachada"
-      />
+    <button
+      type="button"
+      (click)="goToDesigner()"
+      class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/25 transition cursor-pointer"
+    >
+      <mat-icon class="!text-[20px] !w-[20px] !h-[20px]">add</mat-icon>
+      Nueva Propiedad
+    </button>
+  </div>
 
-      <mat-card-content class="card-body">
-        <h2 class="title">{{ prop.name }}</h2>
-        <p class="address"><mat-icon>location_on</mat-icon> {{ prop.address }}</p>
-        <div class="stats">
-          <span class="chip"> <mat-icon>layers</mat-icon> {{ prop.floors.length }} Pisos </span>
-        </div>
-      </mat-card-content>
+  <!-- Estado vacío -->
+  <div
+    *ngIf="properties.length === 0"
+    class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 py-16 px-6 text-center"
+  >
+    <div
+      class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+    >
+      <mat-icon class="!text-[30px] !w-[30px] !h-[30px]">domain_add</mat-icon>
+    </div>
+    <h3 class="text-lg font-bold text-slate-900 dark:text-white m-0">Aún no tienes propiedades</h3>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm">
+      Crea tu primer edificio indicando sus pisos y cuartos para empezar a gestionar contratos.
+    </p>
+  </div>
 
-      <mat-card-actions class="card-actions">
-        <button mat-flat-button class="btn-action-view" (click)="toggleExpand(prop)">
-          {{ prop.isExpanded ? 'OCULTAR CUARTOS' : 'VER CUARTOS' }}
-        </button>
-
-        <div class="action-right-buttons">
-          <button
-            mat-icon-button
-            class="btn-edit-trigger"
-            (click)="enableEditing(prop)"
-            matTooltip="Editar Estructura y Precios"
+  <!-- Grilla de propiedades -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div
+      *ngFor="let prop of properties"
+      class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:shadow-md transition-all"
+      [class.lg:col-span-2]="prop.isExpanded"
+    >
+      <!-- Imagen y datos -->
+      <div class="flex flex-col" [ngClass]="prop.isExpanded ? 'md:flex-row' : ''">
+        <div class="relative overflow-hidden bg-slate-100 dark:bg-slate-800" [ngClass]="prop.isExpanded ? 'md:w-72 shrink-0 h-48 md:h-auto' : 'h-48'">
+          <img
+            [src]="
+              prop.imageUrl ||
+              'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?q=80&w=1000&auto=format&fit=crop'
+            "
+            alt="Fachada de propiedad"
+            class="h-full w-full object-cover"
+          />
+          <span
+            class="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-slate-900/75 backdrop-blur px-3 py-1 text-xs font-semibold text-white"
           >
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button
-            mat-icon-button
-            color="warn"
-            class="btn-delete-trigger"
-            (click)="deleteProperty(prop.id!)"
-            matTooltip="Eliminar Propiedad"
-          >
-            <mat-icon>delete</mat-icon>
-          </button>
+            <mat-icon class="!text-[14px] !w-[14px] !h-[14px] text-emerald-400">layers</mat-icon>
+            {{ prop.floors.length }} {{ prop.floors.length === 1 ? 'Piso' : 'Pisos' }}
+          </span>
         </div>
-      </mat-card-actions>
 
-      <div class="building-drawer" *ngIf="prop.isExpanded">
-        <div class="drawer-header-wrapper">
-          <div class="drawer-header">
-            <h4>
-              <mat-icon>domain</mat-icon>
-              {{ prop.isEditing ? 'Modo Edición Activo' : 'Estructura del Edificio' }}
-            </h4>
+        <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white m-0">
+              {{ prop.name }}
+            </h2>
+            <p class="mt-1.5 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
+              <mat-icon class="!text-[16px] !w-[16px] !h-[16px] text-emerald-600 dark:text-emerald-400">
+                location_on
+              </mat-icon>
+              <span>{{ prop.address }}</span>
+            </p>
+
+            <!-- Resumen instantáneo de ocupación sin abrir la tarjeta -->
+            @let stats = getPropertyStats(prop);
+            <div class="mt-4 space-y-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-500/15 px-2.5 py-0.5 text-rose-700 dark:text-rose-300"
+                >
+                  {{ stats.occupied }}/{{ stats.total }} ocupados
+                </span>
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300"
+                >
+                  {{ stats.available }} {{ stats.available === 1 ? 'libre' : 'libres' }}
+                </span>
+                <span
+                  *ngIf="stats.maintenance > 0"
+                  class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-slate-600 dark:text-slate-300"
+                >
+                  {{ stats.maintenance }} mant.
+                </span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                  [style.width.%]="stats.percentage"
+                ></div>
+              </div>
+            </div>
           </div>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              (click)="toggleExpand(prop)"
+              class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition cursor-pointer"
+              [ngClass]="
+                prop.isExpanded
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+              "
+            >
+              <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">
+                {{ prop.isExpanded ? 'expand_less' : 'meeting_room' }}
+              </mat-icon>
+              {{ prop.isExpanded ? 'Ocultar cuartos' : 'Ver cuartos' }}
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="enableEditing(prop)"
+                matTooltip="Editar estructura y precios"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">edit</mat-icon>
+              </button>
+              <button
+                type="button"
+                (click)="deleteProperty(prop.id!)"
+                [disabled]="deletingPropertyId === prop.id"
+                matTooltip="Eliminar propiedad"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 disabled:opacity-50 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[19px] !w-[19px] !h-[19px]">delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel expandible del edificio -->
+      <div
+        *ngIf="prop.isExpanded"
+        class="border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-5 sm:p-6 space-y-5"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h4 class="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white m-0">
+              <mat-icon class="!text-[20px] !w-[20px] !h-[20px] text-emerald-600 dark:text-emerald-400">
+                domain
+              </mat-icon>
+              {{ prop.isEditing ? 'Modo Edición Activo' : 'Distribución del Edificio' }}
+            </h4>
+            <!-- Leyenda de estados -->
+            <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Disponible
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span> Ocupado
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span> Mantenimiento
+              </span>
+              <span *ngIf="!prop.isEditing" class="text-emerald-600 dark:text-emerald-400 font-medium">
+                (Toca cualquier cuarto para ver detalles o alquilar)
+              </span>
+              <span *ngIf="prop.isEditing" class="text-emerald-600 dark:text-emerald-400 font-medium">
+                (Toca la insignia del cuarto libre para alternar mantenimiento)
+              </span>
+            </div>
+          </div>
+
           <button
             *ngIf="prop.isEditing && !prop.isAddingFloor"
-            mat-flat-button
-            class="btn-add-floor-inline"
+            type="button"
             (click)="startNewFloorSetup(prop)"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:opacity-90 transition cursor-pointer"
           >
-            <mat-icon>add</mat-icon> CONSTRUIR PISO
+            <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">add</mat-icon>
+            Construir Piso {{ prop.floors.length + 1 }}
           </button>
         </div>
 
+        <!-- Formulario inline para nuevo piso -->
         <div
-          class="inline-floor-setup-card"
           *ngIf="prop.isEditing && prop.isAddingFloor && prop.newFloorNumbers"
+          class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4"
         >
-          <h5>Configurar Distribución del Piso {{ prop.floors.length + 1 }}</h5>
-          <div class="mobile-matrix-row">
-            <div class="qty-field">
-              <label>Cuartos</label>
+          <h5 class="text-sm font-bold text-slate-900 dark:text-white m-0">
+            Configurar Piso {{ prop.floors.length + 1 }}
+          </h5>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                Cuartos
+              </label>
               <input
                 type="number"
                 [(ngModel)]="prop.newFloorNumbers.roomCount"
                 min="0"
-                class="matrix-input-mobile"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
-            <div class="qty-field">
-              <label>Minis</label>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                Minis
+              </label>
               <input
                 type="number"
                 [(ngModel)]="prop.newFloorNumbers.miniCount"
                 min="0"
-                class="matrix-input-mobile"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
-            <div class="qty-field">
-              <label>Depas</label>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                Depas
+              </label>
               <input
                 type="number"
                 [(ngModel)]="prop.newFloorNumbers.deptCount"
                 min="0"
-                class="matrix-input-mobile"
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </div>
-          <div class="setup-actions">
-            <button mat-button class="btn-cancel-inline" (click)="prop.isAddingFloor = false">
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              (click)="prop.isAddingFloor = false"
+              class="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
               Cancelar
             </button>
             <button
-              mat-flat-button
-              class="btn-generate-inline"
+              type="button"
               (click)="generateInlineFloorUnits(prop)"
+              class="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
             >
-              GENERAR PISO
+              Generar Piso
             </button>
           </div>
         </div>
 
-        <div class="mini-floors-stack">
-          <div *ngFor="let floor of prop.floors.slice().reverse()" class="mini-floor-row">
-            <div class="mini-floor-info">
-              <span>Piso {{ floor.level }}</span>
+        <!-- Panel de detalle rápido al tocar un cuarto (modo normal) -->
+        <div
+          *ngIf="!prop.isEditing && prop.selectedUnit"
+          class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs"
+        >
+          @let activeLease = getSelectedUnitLease(prop);
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-base font-extrabold text-slate-900 dark:text-white">
+                  {{ prop.selectedUnit.unitNumber }}
+                </span>
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {{ prop.selectedUnit.type }} · S/ {{ prop.selectedUnit.price }}/mes
+                </span>
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                  [ngClass]="{
+                    'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300':
+                      prop.selectedUnit.status === 'vacio',
+                    'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300':
+                      prop.selectedUnit.status === 'ocupado',
+                    'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300':
+                      prop.selectedUnit.status === 'mantenimiento'
+                  }"
+                >
+                  {{
+                    prop.selectedUnit.status === 'vacio'
+                      ? 'Disponible'
+                      : prop.selectedUnit.status === 'ocupado'
+                        ? 'Ocupado'
+                        : 'Mantenimiento'
+                  }}
+                </span>
+              </div>
+
+              <div *ngIf="activeLease" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                Inquilino:
+                <strong class="text-slate-900 dark:text-white">
+                  {{ activeLease.tenant?.firstName }} {{ activeLease.tenant?.lastName }}
+                </strong>
+                · Día de pago:
+                <strong class="text-slate-900 dark:text-white">
+                  {{ getBillingDay(activeLease.startDate) }} de cada mes
+                </strong>
+                · Recibo:
+                <span
+                  class="font-bold"
+                  [ngClass]="
+                    activeLease.paymentStatus === 'al_dia'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  "
+                >
+                  {{ activeLease.paymentStatus === 'al_dia' ? 'Al día' : 'Pendiente' }}
+                </span>
+              </div>
+
+              <p
+                *ngIf="prop.selectedUnit.status === 'vacio'"
+                class="text-xs text-slate-500 dark:text-slate-400 m-0"
+              >
+                Esta habitación está lista para registrar un nuevo contrato.
+              </p>
+              <p
+                *ngIf="prop.selectedUnit.status === 'mantenimiento'"
+                class="text-xs text-slate-500 dark:text-slate-400 m-0"
+              >
+                En mantenimiento. Activa el modo edición para volver a habilitarla.
+              </p>
             </div>
 
-            <div class="mini-units-row">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                *ngIf="prop.selectedUnit.status === 'vacio'"
+                type="button"
+                (click)="rentSelectedUnit(prop)"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+              >
+                <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">vpn_key</mat-icon>
+                Alquilar este cuarto
+              </button>
+
+              <button
+                *ngIf="activeLease"
+                type="button"
+                (click)="openLeaseHistory(activeLease)"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition cursor-pointer"
+              >
+                <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">receipt_long</mat-icon>
+                Historial
+              </button>
+
+              <a
+                *ngIf="activeLease?.tenant?.phoneNumber"
+                [href]="getWhatsAppUrl(activeLease?.tenant?.phoneNumber)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition no-underline"
+              >
+                <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">chat</mat-icon>
+                WhatsApp
+              </a>
+
+              <button
+                type="button"
+                (click)="prop.selectedUnit = null"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Cerrar detalle"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">close</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pila de pisos -->
+        <div class="space-y-3">
+          <div
+            *ngFor="let floor of prop.floors.slice().reverse()"
+            class="flex flex-col sm:flex-row gap-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"
+          >
+            <div class="sm:w-24 shrink-0 flex items-center">
+              <span
+                class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300"
+              >
+                Piso {{ floor.level }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 flex-1">
               <div
                 *ngFor="let unit of floor.units"
-                class="mini-unit-block"
-                [ngClass]="[unit.status, unit.type, prop.isEditing ? 'editing-mode' : '']"
+                (click)="selectUnit(prop, floor, unit)"
+                class="relative flex min-w-[118px] flex-col justify-between rounded-xl border p-3 transition-all"
+                [ngClass]="{
+                  'cursor-pointer hover:-translate-y-0.5 hover:shadow-xs': !prop.isEditing,
+                  'ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-slate-900':
+                    !prop.isEditing && prop.selectedUnit?.id === unit.id,
+                  'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/10':
+                    unit.status === 'vacio',
+                  'border-rose-200 bg-rose-50/70 dark:border-rose-500/30 dark:bg-rose-500/10':
+                    unit.status === 'ocupado',
+                  'border-slate-300 bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/70':
+                    unit.status === 'mantenimiento'
+                }"
               >
-                <span
-                  class="unit-type-indicator"
-                  [class.clickable-status]="prop.isEditing && unit.status !== 'ocupado'"
-                  (click)="prop.isEditing && toggleUnitStatus(unit)"
-                >
-                  {{ unit.type[0] }}{{ prop.isEditing && unit.status !== 'ocupado' ? ' 🔄' : '' }}
-                </span>
+                <div class="flex items-center justify-between gap-2">
+                  <span
+                    class="text-xs font-extrabold tracking-tight"
+                    [ngClass]="{
+                      'text-emerald-900 dark:text-emerald-200': unit.status === 'vacio',
+                      'text-rose-900 dark:text-rose-200': unit.status === 'ocupado',
+                      'text-slate-700 dark:text-slate-300': unit.status === 'mantenimiento'
+                    }"
+                  >
+                    {{ unit.unitNumber }}
+                  </span>
 
-                <span class="unit-code">{{ unit.unitNumber }}</span>
+                  <button
+                    type="button"
+                    [disabled]="!prop.isEditing || unit.status === 'ocupado'"
+                    (click)="prop.isEditing && toggleUnitStatus(unit, $event)"
+                    class="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                    [ngClass]="{
+                      'bg-white/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200': true,
+                      'cursor-pointer ring-1 ring-emerald-500/50 hover:bg-emerald-600 hover:text-white':
+                        prop.isEditing && unit.status !== 'ocupado',
+                      'cursor-default': !prop.isEditing || unit.status === 'ocupado'
+                    }"
+                    [matTooltip]="
+                      prop.isEditing && unit.status !== 'ocupado'
+                        ? 'Cambiar entre disponible y mantenimiento'
+                        : unit.type
+                    "
+                  >
+                    {{ unit.type[0] }}
+                    <mat-icon
+                      *ngIf="prop.isEditing && unit.status !== 'ocupado'"
+                      class="!text-[12px] !w-[12px] !h-[12px]"
+                    >
+                      sync
+                    </mat-icon>
+                  </button>
+                </div>
 
-                <span *ngIf="!prop.isEditing" class="unit-price">S/ {{ unit.price }}</span>
+                <div class="mt-2">
+                  <span
+                    *ngIf="!prop.isEditing"
+                    class="text-sm font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    S/ {{ unit.price }}
+                  </span>
 
-                <div *ngIf="prop.isEditing" class="price-input-wrapper">
-                  <span class="currency-symbol">S/</span>
-                  <input
-                    type="number"
-                    [(ngModel)]="unit.price"
-                    class="mobile-inline-input"
-                    onclick="this.select()"
-                  />
+                  <div
+                    *ngIf="prop.isEditing"
+                    class="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1"
+                  >
+                    <span class="text-xs font-semibold text-slate-400">S/</span>
+                    <input
+                      type="number"
+                      min="1"
+                      [(ngModel)]="unit.price"
+                      (click)="$any($event.target).select()"
+                      class="w-16 bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
-              <div *ngIf="floor.units.length === 0" class="empty-text">
-                Piso vacío. Usa construir piso.
+
+              <div *ngIf="floor.units.length === 0" class="text-xs italic text-slate-400 py-2">
+                Piso sin unidades registradas.
               </div>
             </div>
           </div>
         </div>
 
-        <div class="drawer-editable-actions" *ngIf="prop.isEditing">
-          <button mat-button class="btn-cancel-inline" (click)="cancelEditing(prop)">
-            CANCELAR
+        <!-- Acciones de guardado en modo edición -->
+        <div
+          *ngIf="prop.isEditing"
+          class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-3 border-t border-slate-200/80 dark:border-slate-800"
+        >
+          <button
+            type="button"
+            [disabled]="savingPropertyId === prop.id"
+            (click)="cancelEditing(prop)"
+            class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            Cancelar
           </button>
-          <button mat-flat-button class="btn-save-inline" (click)="savePropertyChanges(prop)">
-            <mat-icon>save</mat-icon> GUARDAR CAMBIOS
+          <button
+            type="button"
+            [disabled]="savingPropertyId === prop.id"
+            (click)="savePropertyChanges(prop)"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white shadow-sm cursor-pointer"
+          >
+            <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">save</mat-icon>
+            {{ savingPropertyId === prop.id ? 'Guardando...' : 'Guardar Cambios' }}
           </button>
         </div>
       </div>
-    </mat-card>
+    </div>
   </div>
 </div>

@@ -1,38 +1,145 @@
-<mat-sidenav-container class="sidenav-container">
-  <mat-sidenav #drawer [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()" class="sidenav">
-    <div class="logo-section">
-      <mat-icon class="main-logo">home_work</mat-icon>
-      <span class="logo-text">CuarTech</span>
+<div class="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+  <!-- Fondo oscuro táctil para menú móvil -->
+  <div
+    *ngIf="mobileMenuOpen()"
+    (click)="closeMobileMenu()"
+    class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs lg:hidden"
+  ></div>
+
+  <!-- Sidebar elegante (fija en escritorio, deslizable en móvil) -->
+  <aside
+    class="fixed inset-y-0 left-0 z-50 flex w-68 flex-col border-r border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 transition-transform duration-200 ease-out lg:static lg:translate-x-0"
+    [class.-translate-x-full]="!mobileMenuOpen()"
+    [class.translate-x-0]="mobileMenuOpen()"
+  >
+    <!-- Marca -->
+    <div class="flex h-16 items-center justify-between px-6 border-b border-slate-100 dark:border-slate-800/80">
+      <a routerLink="/dashboard" (click)="closeMobileMenu()" class="flex items-center gap-3 no-underline">
+        <div
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25"
+        >
+          <mat-icon class="!text-[22px] !w-[22px] !h-[22px]">home_work</mat-icon>
+        </div>
+        <div class="flex flex-col leading-tight">
+          <span class="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+            CuarTech
+          </span>
+          <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            Gestión de Alquileres
+          </span>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        (click)="closeMobileMenu()"
+        class="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+        aria-label="Cerrar menú"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
     </div>
 
-    <mat-nav-list class="nav-list">
+    <!-- Navegación -->
+    <nav class="flex-1 overflow-y-auto px-3.5 py-5 space-y-1">
       <a
-        mat-list-item
         *ngFor="let item of menuItems"
         [routerLink]="item.route"
-        routerLinkActive="active-link"
-        (click)="closeOnMobile(drawer)"
+        routerLinkActive="bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 font-semibold shadow-2xs ring-1 ring-emerald-500/15"
+        (click)="closeMobileMenu()"
+        class="group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100 transition-all no-underline"
       >
-        <mat-icon matListItemIcon class="nav-icon">{{ item.icon }}</mat-icon>
-        <span matListItemTitle class="nav-title">{{ item.label }}</span>
+        <mat-icon
+          class="!text-[20px] !w-[20px] !h-[20px] opacity-80 group-hover:opacity-100 transition-opacity"
+        >
+          {{ item.icon }}
+        </mat-icon>
+        <span>{{ item.label }}</span>
       </a>
-    </mat-nav-list>
-  </mat-sidenav>
+    </nav>
 
-  <mat-sidenav-content class="content-wrapper">
-    <mat-toolbar class="main-toolbar">
-      <button mat-icon-button class="toggle-btn" (click)="drawer.toggle()">
-        <mat-icon>menu</mat-icon>
-      </button>
-      <span class="toolbar-title">Panel de Administración</span>
-      <span class="spacer"></span>
-      <button mat-icon-button class="toolbar-action">
-        <mat-icon>notifications</mat-icon>
-      </button>
-    </mat-toolbar>
-
-    <div class="main-content">
-      <router-outlet></router-outlet>
+    <!-- Pie de sidebar -->
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800/80">
+      <div
+        class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 border border-slate-200/70 dark:border-slate-700/60"
+      >
+        <div class="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <mat-icon class="!text-[18px] !w-[18px] !h-[18px] text-emerald-600 dark:text-emerald-400">
+            {{ theme.isDark() ? 'dark_mode' : 'light_mode' }}
+          </mat-icon>
+          <span>{{ theme.isDark() ? 'Modo Oscuro' : 'Modo Claro' }}</span>
+        </div>
+        <button
+          type="button"
+          (click)="theme.toggleTheme()"
+          class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer"
+          [class.bg-emerald-600]="theme.isDark()"
+          [class.bg-slate-300]="!theme.isDark()"
+          aria-label="Alternar modo oscuro"
+        >
+          <span
+            class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
+            [class.translate-x-6]="theme.isDark()"
+            [class.translate-x-1]="!theme.isDark()"
+          ></span>
+        </button>
+      </div>
     </div>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  </aside>
+
+  <!-- Contenido principal -->
+  <div class="flex flex-1 flex-col min-w-0">
+    <!-- Barra superior sticky -->
+    <header
+      class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-4 sm:px-6"
+    >
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          class="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          aria-label="Abrir menú"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+        <h2 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white m-0">
+          {{ currentPageTitle }}
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        (click)="theme.toggleTheme()"
+        [matTooltip]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:border-emerald-300 dark:hover:border-emerald-700 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer"
+        aria-label="Cambiar tema"
+      >
+        <mat-icon class="!text-[20px] !w-[20px] !h-[20px]">
+          {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
+        </mat-icon>
+      </button>
+    </header>
+
+    <!-- Área de vistas (padding inferior extra en móvil para la barra de navegación inferior) -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pb-8">
+      <router-outlet></router-outlet>
+    </main>
+
+    <!-- Barra inferior móvil tipo app nativa -->
+    <nav
+      class="fixed bottom-0 inset-x-0 z-30 lg:hidden border-t border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-1 py-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]"
+    >
+      <div class="grid grid-cols-5 gap-0.5 max-w-md mx-auto">
+        <a
+          *ngFor="let item of mobileBottomItems"
+          [routerLink]="item.route"
+          routerLinkActive="text-emerald-600 dark:text-emerald-400"
+          class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition no-underline"
+        >
+          <mat-icon class="!text-[21px] !w-[21px] !h-[21px]">{{ item.icon }}</mat-icon>
+          <span class="truncate max-w-full px-0.5">{{ item.shortLabel }}</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+</div>

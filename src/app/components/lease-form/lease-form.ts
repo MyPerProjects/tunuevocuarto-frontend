@@ -1,23 +1,22 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LeaseService } from '../../services/lease';
 import { PropertyService } from '../../services/property';
 import { TenantService } from '../../services/tenant';
+import { extractApiErrorMessage } from '../../core/utils/error.util';
 
 import { Property, Unit, Floor } from '../../models/property.model';
 import { Tenant } from '../../models/tenant.model';
 import { forkJoin } from 'rxjs';
 
-import { MatSelectModule } from '@angular/material/select';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-lease-form',
@@ -27,12 +26,10 @@ import { MatInputModule } from '@angular/material/input';
     FormsModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatCardModule,
     MatIconModule,
     MatDatepickerModule,
     MatNativeDateModule,
+    MatSnackBarModule,
   ],
   templateUrl: './lease-form.html',
   styleUrl: './lease-form.css',
@@ -42,16 +39,19 @@ export class LeaseFormComponent implements OnInit {
   private propertyService = inject(PropertyService);
   private tenantService = inject(TenantService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private snackBar = inject(MatSnackBar);
   private cdr = inject(ChangeDetectorRef);
 
   properties: Property[] = [];
   tenants: Tenant[] = [];
 
-  availableFloors: Floor[] = []; // Colección de pisos dinámicos
-  availableUnits: Unit[] = []; // Colección de habitaciones dinámicas
+  availableFloors: Floor[] = [];
+  availableUnits: Unit[] = [];
 
   selectedPropertyId?: number;
-  selectedFloorId?: number; // Variable de control para el piso elegido
+  selectedFloorId?: number;
+  saving = false;
 
   contract = {
     tenantId: 0,
@@ -76,13 +76,38 @@ export class LeaseFormComponent implements OnInit {
         const busyTenantIds = res.allLeases.map((lease) => lease.tenant?.id);
         this.tenants = res.allTenants.filter((tenant) => !busyTenantIds.includes(tenant.id));
 
+        // Si venimos desde "Alquilar este cuarto" en Propiedades, preseleccionamos todo
+        const qPropertyId = Number(this.route.snapshot.queryParamMap.get('propertyId'));
+        const qFloorId = Number(this.route.snapshot.queryParamMap.get('floorId'));
+        const qUnitId = Number(this.route.snapshot.queryParamMap.get('unitId'));
+
+        if (qPropertyId && this.properties.some((p) => p.id === qPropertyId)) {
+          this.selectedPropertyId = qPropertyId;
+          this.onPropertyChange(qPropertyId);
+
+          if (qFloorId && this.availableFloors.some((f) => f.id === qFloorId)) {
+            this.selectedFloorId = qFloorId;
+            this.onFloorChange(qFloorId);
+
+            if (qUnitId && this.availableUnits.some((u) => u.id === qUnitId)) {
+              this.contract.unitId = qUnitId;
+              this.onUnitChange(qUnitId);
+            }
+          }
+        }
+
         this.cdr.detectChanges();
       },
-      error: (err) => console.error('Error al sincronizar catálogos en cascada', err),
+      error: (err) => {
+        this.snackBar.open(
+          extractApiErrorMessage(err, 'No se pudieron cargar los datos para el contrato.'),
+          'Cerrar',
+          { duration: 4000 },
+        );
+      },
     });
   }
 
-  // Paso 1: Al cambiar de propiedad, extraemos sus pisos que tengan cuartos vacíos
   onPropertyChange(propertyId: number) {
     this.availableFloors = [];
     this.availableUnits = [];
@@ -92,7 +117,6 @@ export class LeaseFormComponent implements OnInit {
 
     const currentProperty = this.properties.find((p) => p.id === propertyId);
     if (currentProperty && currentProperty.floors) {
-      // Solo mostramos los pisos que tengan al menos una habitación con estado 'vacio'
       this.availableFloors = currentProperty.floors.filter((floor) =>
         floor.units.some((unit) => unit.status === 'vacio'),
       );
@@ -100,7 +124,6 @@ export class LeaseFormComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // Paso 2: Al cambiar de piso, extraemos únicamente sus cuartos disponibles
   onFloorChange(floorId: number) {
     this.availableUnits = [];
     this.contract.unitId = 0;
@@ -122,13 +145,17 @@ export class LeaseFormComponent implements OnInit {
   }
 
   saveContract() {
+    if (this.saving) return;
+
     if (
       !this.contract.tenantId ||
       !this.contract.unitId ||
       !this.contract.startDate ||
       !this.contract.monthlyRent
     ) {
-      alert('Por favor, rellena todos los campos del contrato.');
+      this.snackBar.open('Por favor, completa todos los campos del contrato.', 'Cerrar', {
+        duration: 3500,
+      });
       return;
     }
 
@@ -143,12 +170,28 @@ export class LeaseFormComponent implements OnInit {
       startDate: formattedStartDate,
     };
 
+    this.saving = true;
+    this.cdr.detectChanges();
+
     this.leaseService.create(payload).subscribe({
       next: () => {
-        alert('¡Contrato generado con éxito! El cuarto ha pasado a estado OCUPADO.');
+        this.saving = false;
+        this.snackBar.open(
+          '¡Contrato generado con éxito! La habitación pasó a estado OCUPADO.',
+          'Cerrar',
+          { duration: 3500 },
+        );
         this.goBack();
       },
-      error: (err) => alert('Error al generar: ' + (err.error?.message || 'Verifica los datos.')),
+      error: (err) => {
+        this.saving = false;
+        this.cdr.detectChanges();
+        this.snackBar.open(
+          extractApiErrorMessage(err, 'No se pudo generar el contrato. Verifica los datos.'),
+          'Cerrar',
+          { duration: 4500 },
+        );
+      },
     });
   }
 

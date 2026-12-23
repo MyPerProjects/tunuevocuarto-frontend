@@ -1,154 +1,322 @@
-<div class="dashboard-wrapper">
-  <div *ngIf="loading" class="spinner-overlay">
-    <mat-spinner diameter="60"></mat-spinner>
-    <p>Cargando panel de control...</p>
+<div class="space-y-6">
+  <!-- Estado de carga -->
+  <div *ngIf="loading" class="flex flex-col items-center justify-center py-28 gap-4 text-slate-500 dark:text-slate-400">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p class="text-sm font-medium">Cargando panel de control...</p>
   </div>
 
-  <div *ngIf="!loading && data" class="dashboard-content">
-    <div class="dashboard-header">
-      <h1>Panel de Control</h1>
-      <p class="subtitle">Resumen operativo y financiero de tus alquileres en tiempo real.</p>
+  <div *ngIf="!loading && data" class="space-y-6">
+    <!-- Encabezado con indicador en vivo de WhatsApp -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+          Resumen General
+        </h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Estado operativo y financiero de tus alquileres en tiempo real.
+        </p>
+      </div>
+
+      <a
+        *ngIf="whatsappStatus !== null"
+        routerLink="/whatsapp"
+        class="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold transition no-underline"
+        [ngClass]="{
+          'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300':
+            whatsappStatus === 'CONNECTED',
+          'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300':
+            whatsappStatus !== 'CONNECTED'
+        }"
+      >
+        <span
+          class="h-2 w-2 rounded-full"
+          [ngClass]="{
+            'bg-emerald-500 animate-pulse': whatsappStatus === 'CONNECTED',
+            'bg-amber-500': whatsappStatus !== 'CONNECTED'
+          }"
+        ></span>
+        <span>
+          {{
+            whatsappStatus === 'CONNECTED'
+              ? 'WhatsApp en línea'
+              : whatsappStatus === 'LOADING'
+                ? 'Conectando WhatsApp...'
+                : 'WhatsApp desconectado · Conectar'
+          }}
+        </span>
+      </a>
     </div>
 
-    <div class="kpi-grid">
-      <mat-card class="kpi-card text-blue">
-        <div class="kpi-card-content">
-          <div class="kpi-info">
-            <span class="kpi-title">Ocupación de Cuartos</span>
-            <span class="kpi-value"
-              >{{ data.kpis.occupiedUnits }} / {{ data.kpis.totalUnits }}</span
-            >
-            <span class="kpi-subtext"
-              >Equivale al <b>{{ data.kpis.occupancyPercentage }}%</b> del total</span
-            >
+    <!-- Tarjetas KPI -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <!-- Ocupación -->
+      <div
+        class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Ocupación
+            </p>
+            <p class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              {{ data.kpis.occupiedUnits }}
+              <span class="text-base font-semibold text-slate-400">/ {{ data.kpis.totalUnits }}</span>
+            </p>
           </div>
-          <div class="kpi-icon-badge bg-blue">
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400"
+          >
             <mat-icon>night_shelter</mat-icon>
           </div>
         </div>
-      </mat-card>
-
-      <mat-card class="kpi-card text-green">
-        <div class="kpi-card-content">
-          <div class="kpi-info">
-            <span class="kpi-title">Recaudado este Mes</span>
-            <span class="kpi-value"
-              >S/ {{ data.kpis.collectedRevenueThisMonth | number: '1.2-2' }}</span
-            >
-            <span class="kpi-subtext">Dinero neto ya ingresado</span>
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-slate-500 dark:text-slate-400">Tasa de ocupación</span>
+            <span class="font-bold text-slate-700 dark:text-slate-200">{{ data.kpis.occupancyPercentage }}%</span>
           </div>
-          <div class="kpi-icon-badge bg-green">
+          <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div
+              class="h-full rounded-full bg-sky-500 transition-all duration-500"
+              [style.width.%]="data.kpis.occupancyPercentage"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recaudado -->
+      <div
+        class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Recaudado este Mes
+            </p>
+            <p class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              S/ {{ data.kpis.collectedRevenueThisMonth | number: '1.2-2' }}
+            </p>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Dinero neto ya ingresado</p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+          >
             <mat-icon>payments</mat-icon>
           </div>
         </div>
-      </mat-card>
+      </div>
 
-      <mat-card class="kpi-card text-amber">
-        <div class="kpi-card-content">
-          <div class="kpi-info">
-            <span class="kpi-title">Pagos en Espera</span>
-            <span class="kpi-value"
-              >S/ {{ data.kpis.pendingRevenueThisMonth | number: '1.2-2' }}</span
-            >
-            <span class="kpi-subtext">Monto total por recaudar</span>
+      <!-- Pagos en Espera -->
+      <div
+        class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Pagos en Espera
+            </p>
+            <p class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">
+              S/ {{ data.kpis.pendingRevenueThisMonth | number: '1.2-2' }}
+            </p>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Monto total por recaudar</p>
           </div>
-          <div class="kpi-icon-badge bg-amber">
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400"
+          >
             <mat-icon>pending_actions</mat-icon>
           </div>
         </div>
-      </mat-card>
+      </div>
 
-      <mat-card class="kpi-card text-purple">
-        <div class="kpi-card-content">
-          <div class="kpi-info">
-            <span class="kpi-title">Inquilinos Activos</span>
-            <span class="kpi-value">{{ data.kpis.activeTenantsCount }}</span>
-            <span class="kpi-subtext">Personas habitando actualmente</span>
+      <!-- Inquilinos Activos -->
+      <div
+        class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Inquilinos Activos
+            </p>
+            <p class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+              {{ data.kpis.activeTenantsCount }}
+            </p>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Personas habitando actualmente</p>
           </div>
-          <div class="kpi-icon-badge bg-purple">
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400"
+          >
             <mat-icon>group</mat-icon>
           </div>
         </div>
-      </mat-card>
+      </div>
     </div>
 
-    <div class="main-dashboard-grid">
-      <mat-card class="chart-card">
-        <h3>Estado del Inventario</h3>
-        <div class="chart-container">
+    <!-- Gráficos principales -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div
+        class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs"
+      >
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-5">Estado del Inventario</h3>
+        <div class="relative h-64 w-full">
           <canvas #occupancyChart></canvas>
         </div>
-      </mat-card>
+      </div>
 
-      <mat-card class="chart-card">
-        <h3>Historial de Recaudación Mensual</h3>
-        <div class="chart-container">
+      <div
+        class="lg:col-span-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs"
+      >
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-5">
+          Historial de Recaudación Mensual
+        </h3>
+        <div class="relative h-64 w-full">
           <canvas #revenueChart></canvas>
         </div>
-      </mat-card>
+      </div>
     </div>
 
-    <div class="bottom-dashboard-grid">
-      <mat-card class="table-card">
-        <div class="card-title-container">
-          <mat-icon class="icon-delayed">notification_important</mat-icon>
-          <h3>Inquilinos con Pagos Retrasados</h3>
+    <!-- Sección inferior: Alertas y Actividad -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Alertas de pagos retrasados -->
+      <div
+        class="flex flex-col rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs h-[400px]"
+      >
+        <div class="flex items-center gap-2.5">
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400"
+          >
+            <mat-icon class="!text-[20px] !w-[20px] !h-[20px]">notification_important</mat-icon>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">
+              Inquilinos con Pagos Pendientes
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 m-0">
+              Mensualidades vencidas o por vencer hoy
+            </p>
+          </div>
         </div>
-        <p class="description">
-          Lista de inquilinos en periodo de tolerancia con avisos de cobro automáticos en curso.
-        </p>
 
-        <div class="list-wrapper">
-          <div *ngIf="data.criticalAlerts.length === 0" class="empty-state">
-            <mat-icon>verified</mat-icon>
-            <p>¡Todo al día! No hay inquilinos con retrasos pendientes.</p>
+        <div class="mt-4 flex-1 overflow-y-auto pr-1 space-y-2.5">
+          <div
+            *ngIf="data.criticalAlerts.length === 0"
+            class="flex h-full flex-col items-center justify-center text-center gap-2 text-slate-400 dark:text-slate-500"
+          >
+            <mat-icon class="!text-[40px] !w-[40px] !h-[40px] text-emerald-500">verified</mat-icon>
+            <p class="text-sm font-medium">¡Todo al día! No hay pagos retrasados.</p>
           </div>
 
-          <div *ngFor="let alert of data.criticalAlerts" class="custom-list-item">
-            <div class="item-left">
-              <span class="tenant-name">{{ alert.tenantName }}</span>
-              <span class="property-detail"
-                >{{ alert.propertyName }} - Cuarto {{ alert.unitNumber }}</span
-              >
+          <div
+            *ngFor="let alert of data.criticalAlerts"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-4 py-3 border-l-4 border-l-amber-500"
+          >
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-slate-900 dark:text-white m-0">
+                {{ alert.tenantName }}
+              </p>
+              <p class="truncate text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+                {{ alert.propertyName }} · Cuarto {{ alert.unitNumber }}
+              </p>
             </div>
-            <div class="item-center">
-              <span class="rent-amount">S/ {{ alert.monthlyRent | number: '1.2-2' }}</span>
-              <span class="delay-badge">
-                {{ alert.daysDelayed === 0 ? 'Vence Hoy' : 'Hace ' + alert.daysDelayed + ' días' }}
+
+            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+              <div class="flex flex-col sm:items-end gap-0.5">
+                <span class="text-sm font-bold text-slate-900 dark:text-white">
+                  S/ {{ alert.monthlyRent | number: '1.2-2' }}
+                </span>
+                <span
+                  class="w-fit rounded-full bg-amber-100 dark:bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300"
+                >
+                  {{ alert.daysDelayed === 0 ? 'Vence Hoy' : 'Hace ' + alert.daysDelayed + ' días' }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  [disabled]="busyLeaseId === alert.leaseId"
+                  (click)="markAlertAsPaid(alert)"
+                  matTooltip="Confirmar pago recibido"
+                  class="inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-3 text-xs font-bold text-white transition cursor-pointer"
+                >
+                  <mat-icon class="!text-[16px] !w-[16px] !h-[16px]">check</mat-icon>
+                  <span>Pagó</span>
+                </button>
+                <a
+                  *ngIf="alert.tenantPhone"
+                  [href]="getWhatsAppUrl(alert.tenantPhone)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  matTooltip="Abrir chat de WhatsApp"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition"
+                >
+                  <mat-icon class="!text-[17px] !w-[17px] !h-[17px]">chat</mat-icon>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actividad reciente -->
+      <div
+        class="flex flex-col rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs h-[400px]"
+      >
+        <div class="flex items-center gap-2.5">
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+          >
+            <mat-icon class="!text-[20px] !w-[20px] !h-[20px]">history</mat-icon>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white m-0">
+              Actividad Reciente y Rotación
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 m-0">
+              Últimos ingresos y salidas registrados
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-4 flex-1 overflow-y-auto pr-1 divide-y divide-slate-100 dark:divide-slate-800">
+          <div
+            *ngIf="data.recentActivity.length === 0"
+            class="flex h-full flex-col items-center justify-center text-center gap-2 text-slate-400 dark:text-slate-500"
+          >
+            <mat-icon class="!text-[36px] !w-[36px] !h-[36px]">event_note</mat-icon>
+            <p class="text-sm">Aún no hay movimientos registrados.</p>
+          </div>
+
+          <div *ngFor="let activity of data.recentActivity" class="flex items-start gap-3 py-3">
+            <div
+              class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+              [ngClass]="
+                activity.type === 'CHECK_IN'
+                  ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400'
+              "
+            >
+              <mat-icon class="!text-[16px] !w-[16px] !h-[16px]">
+                {{ activity.type === 'CHECK_IN' ? 'login' : 'logout' }}
+              </mat-icon>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm text-slate-700 dark:text-slate-300 m-0 leading-snug">
+                <strong class="font-semibold text-slate-900 dark:text-white">{{
+                  activity.tenantName
+                }}</strong>
+                {{ activity.type === 'CHECK_IN' ? 'ingresó al' : 'desocupó el' }}
+                cuarto
+                <strong class="font-semibold text-slate-900 dark:text-white">{{
+                  activity.unitNumber
+                }}</strong>
+                <span class="text-slate-500 dark:text-slate-400">({{ activity.propertyName }})</span>
+              </p>
+              <span class="text-xs text-slate-400 dark:text-slate-500">
+                {{ activity.date | date: 'dd/MM/yyyy, h:mm a' }}
               </span>
             </div>
           </div>
         </div>
-      </mat-card>
-
-      <mat-card class="table-card">
-        <div class="card-title-container">
-          <mat-icon class="icon-activity">history</mat-icon>
-          <h3>Actividad Reciente y Rotación</h3>
-        </div>
-        <p class="description">
-          Historial de registros de entradas (Check-In) y salidas (Check-Out) del sistema.
-        </p>
-
-        <div class="list-wrapper">
-          <div *ngFor="let activity of data.recentActivity" class="activity-item">
-            <div
-              class="activity-icon-container"
-              [ngClass]="activity.type === 'CHECK_IN' ? 'activity-in' : 'activity-out'"
-            >
-              <mat-icon>{{ activity.type === 'CHECK_IN' ? 'login' : 'logout' }}</mat-icon>
-            </div>
-            <div class="activity-text">
-              <p class="activity-title">
-                <b>{{ activity.tenantName }}</b>
-                {{ activity.type === 'CHECK_IN' ? 'ingresó al' : 'desocupó el' }}
-                cuarto <b>{{ activity.unitNumber }}</b> ({{ activity.propertyName }})
-              </p>
-              <span class="activity-date">{{ activity.date | date: 'dd/MM/yyyy, h:mm a' }}</span>
-            </div>
-          </div>
-        </div>
-      </mat-card>
+      </div>
     </div>
   </div>
 </div>

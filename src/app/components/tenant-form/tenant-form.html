@@ -1,52 +1,76 @@
-<div class="form-container">
-  <mat-card class="form-card">
-    <div class="form-header">
-      <button mat-icon-button (click)="goBack()" type="button">
+<div class="max-w-xl mx-auto py-2 sm:py-6">
+  <div
+    class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-xs"
+  >
+    <div class="flex items-center gap-3 mb-6">
+      <button
+        type="button"
+        (click)="goBack()"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+      >
         <mat-icon>arrow_back</mat-icon>
       </button>
-      <h2>{{ isEditMode ? 'Actualizar Inquilino' : 'Nuevo Inquilino' }}</h2>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+          {{ isEditMode ? 'Actualizar Inquilino' : 'Nuevo Inquilino' }}
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0">
+          Completa los datos personales y el número de WhatsApp.
+        </p>
+      </div>
     </div>
 
     <form
       #tenantForm="ngForm"
       (ngSubmit)="tenantForm.form.valid && saveTenant()"
-      class="mobile-form"
+      class="space-y-5"
       novalidate
     >
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Nombres</mat-label>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Nombres
+        </label>
         <input
-          matInput
           [(ngModel)]="tenant.firstName"
           name="firstName"
           #firstName="ngModel"
           required
           placeholder="Ej: Luis Diego"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
         />
-        <mat-error *ngIf="firstName.invalid && (firstName.dirty || firstName.touched)">
-          El nombre es un campo obligatorio.
-        </mat-error>
-      </mat-form-field>
+        <p
+          *ngIf="firstName.invalid && (firstName.dirty || firstName.touched)"
+          class="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+        >
+          El nombre es obligatorio.
+        </p>
+      </div>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Apellidos</mat-label>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Apellidos
+        </label>
         <input
-          matInput
           [(ngModel)]="tenant.lastName"
           name="lastName"
           #lastName="ngModel"
           required
           placeholder="Ej: Camus Dominguez"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
         />
-        <mat-error *ngIf="lastName.invalid && (lastName.dirty || lastName.touched)">
-          El apellido es un campo obligatorio.
-        </mat-error>
-      </mat-form-field>
+        <p
+          *ngIf="lastName.invalid && (lastName.dirty || lastName.touched)"
+          class="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+        >
+          El apellido es obligatorio.
+        </p>
+      </div>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>DNI</mat-label>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          DNI (8 dígitos)
+        </label>
         <input
-          matInput
           [(ngModel)]="tenant.dni"
           name="dni"
           #dni="ngModel"
@@ -54,44 +78,68 @@
           maxlength="8"
           minlength="8"
           pattern="\d*"
-          placeholder="8 dígitos obligatorios"
+          placeholder="Ej: 76543210"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
         />
-        <mat-error *ngIf="dni.invalid && (dni.dirty || dni.touched)">
+        <p
+          *ngIf="dni.invalid && (dni.dirty || dni.touched)"
+          class="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+        >
           El DNI debe contener exactamente 8 números.
-        </mat-error>
-      </mat-form-field>
+        </p>
+      </div>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Celular (WhatsApp)</mat-label>
-        <span matPrefix class="peru-prefix">+51 &nbsp;</span>
-        <input
-          matInput
-          [(ngModel)]="tenant.phoneNumber"
-          name="phoneNumber"
-          #phoneNumber="ngModel"
-          type="tel"
-          required
-          maxlength="9"
-          minlength="9"
-          pattern="9\d{8}"
-          placeholder="987654321"
-        />
-        <mat-icon matSuffix class="phone-suffix-icon">phone_iphone</mat-icon>
-        <mat-hint class="hint-text">Solo los 9 dígitos del celular</mat-hint>
-        <mat-error *ngIf="phoneNumber.invalid && (phoneNumber.dirty || phoneNumber.touched)">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Celular (WhatsApp)
+        </label>
+        <div
+          class="flex items-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-slate-800 transition"
+        >
+          <span
+            class="border-r border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100/70 dark:bg-slate-800"
+          >
+            +51
+          </span>
+          <input
+            [(ngModel)]="tenant.phoneNumber"
+            name="phoneNumber"
+            #phoneNumber="ngModel"
+            type="tel"
+            required
+            maxlength="9"
+            minlength="9"
+            pattern="9\d{8}"
+            placeholder="987654321"
+            class="w-full bg-transparent px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+          />
+        </div>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Solo los 9 dígitos del celular</p>
+        <p
+          *ngIf="phoneNumber.invalid && (phoneNumber.dirty || phoneNumber.touched)"
+          class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
+        >
           Debe empezar con 9 y tener 9 dígitos en total.
-        </mat-error>
-      </mat-form-field>
+        </p>
+      </div>
 
-      <div class="form-actions">
-        <button mat-stroked-button type="button" (click)="goBack()" class="btn-cancel">
-          CANCELAR
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <button
+          type="button"
+          (click)="goBack()"
+          class="rounded-xl border border-slate-300 dark:border-slate-700 px-5 py-3 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+        >
+          Cancelar
         </button>
-        <button mat-flat-button type="submit" class="btn-submit" [disabled]="tenantForm.invalid">
-          <mat-icon>save</mat-icon>
-          <span>{{ isEditMode ? 'ACTUALIZAR' : 'REGISTRAR' }}</span>
+        <button
+          type="submit"
+          [disabled]="tenantForm.invalid || saving"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-6 py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer"
+        >
+          <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">save</mat-icon>
+          <span>{{ saving ? 'Guardando...' : isEditMode ? 'Actualizar' : 'Registrar' }}</span>
         </button>
       </div>
     </form>
-  </mat-card>
+  </div>
 </div>

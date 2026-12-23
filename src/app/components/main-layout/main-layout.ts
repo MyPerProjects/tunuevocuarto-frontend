@@ -1,51 +1,49 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule } from '@angular/material/list';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    MatSidenavModule,
-    MatListModule,
-    MatToolbarModule,
-    MatIconModule,
-    MatButtonModule,
-  ],
+  imports: [CommonModule, RouterModule, MatIconModule, MatTooltipModule],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
 })
 export class MainLayoutComponent {
-  private screenWidth: number = window.innerWidth;
+  readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+
+  mobileMenuOpen = signal(false);
 
   menuItems = [
-    { icon: 'dashboard', label: 'Dashboard', route: '/dashboard' },
-    { icon: 'business', label: 'Propiedades', route: '/properties' },
-    { icon: 'people', label: 'Inquilinos', route: '/tenants' },
-    { icon: 'description', label: 'Contratos', route: '/leases' },
-    { icon: 'smartphone', label: 'Vincular con Whatsapp', route: '/whatsapp' },
-    { icon: 'person', label: 'Mi Perfil', route: '/profile' },
+    { icon: 'dashboard', label: 'Panel de Control', shortLabel: 'Inicio', route: '/dashboard' },
+    { icon: 'business', label: 'Propiedades', shortLabel: 'Edificios', route: '/properties' },
+    { icon: 'description', label: 'Contratos', shortLabel: 'Contratos', route: '/leases' },
+    { icon: 'people', label: 'Inquilinos', shortLabel: 'Inquilinos', route: '/tenants' },
+    { icon: 'smartphone', label: 'WhatsApp', shortLabel: 'WhatsApp', route: '/whatsapp' },
+    { icon: 'person', label: 'Mi Perfil', shortLabel: 'Perfil', route: '/profile' },
   ];
 
-  @HostListener('window:resize', ['$event'])
-  onResize(event: any) {
-    this.screenWidth = event.target.innerWidth;
+  mobileBottomItems = this.menuItems.slice(0, 5);
+
+  toggleMobileMenu() {
+    this.mobileMenuOpen.update((v) => !v);
   }
 
-  isMobile(): boolean {
-    return this.screenWidth <= 768;
+  closeMobileMenu() {
+    this.mobileMenuOpen.set(false);
   }
 
-  closeOnMobile(drawer: MatSidenav) {
-    if (this.isMobile()) {
-      drawer.close();
-    }
+  get currentPageTitle(): string {
+    const url = this.router.url;
+    if (url.startsWith('/properties') || url.startsWith('/property-designer')) return 'Propiedades';
+    if (url.startsWith('/tenants')) return 'Inquilinos';
+    if (url.startsWith('/leases')) return 'Contratos';
+    if (url.startsWith('/whatsapp')) return 'Vincular WhatsApp';
+    if (url.startsWith('/profile')) return 'Mi Perfil';
+    return 'Panel de Control';
   }
 }

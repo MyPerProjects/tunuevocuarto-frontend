@@ -1,127 +1,185 @@
-<div class="form-container">
-  <mat-card class="form-card">
-    <div class="form-header">
-      <button mat-icon-button (click)="goBack()" type="button">
+<div class="max-w-xl mx-auto py-2 sm:py-6">
+  <div
+    class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-xs"
+  >
+    <div class="flex items-center gap-3 mb-6">
+      <button
+        type="button"
+        (click)="goBack()"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+      >
         <mat-icon>arrow_back</mat-icon>
       </button>
-      <h2>Generar Nuevo Contrato</h2>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
+          Generar Nuevo Contrato
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0">
+          Vincula un inquilino disponible con una habitación vacía.
+        </p>
+      </div>
     </div>
 
     <form
       #leaseForm="ngForm"
       (ngSubmit)="leaseForm.form.valid && saveContract()"
-      class="mobile-form"
+      class="space-y-5"
       novalidate
     >
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Seleccionar Inquilino</mat-label>
-        <mat-select [(ngModel)]="contract.tenantId" name="tenantId" #tenantId="ngModel" required>
-          <mat-option *ngFor="let t of tenants" [value]="t.id">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Inquilino
+        </label>
+        <select
+          [(ngModel)]="contract.tenantId"
+          name="tenantId"
+          #tenantId="ngModel"
+          required
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
+        >
+          <option [ngValue]="0" disabled>-- Selecciona un inquilino --</option>
+          <option *ngFor="let t of tenants" [ngValue]="t.id">
             {{ t.firstName }} {{ t.lastName }} (DNI: {{ t.dni }})
-          </mat-option>
-        </mat-select>
-        <mat-error *ngIf="tenantId.invalid && (tenantId.dirty || tenantId.touched)">
-          Debes asignar un inquilino al contrato.
-        </mat-error>
-      </mat-form-field>
+          </option>
+        </select>
+        <p
+          *ngIf="tenants.length === 0"
+          class="mt-1 text-xs text-amber-600 dark:text-amber-400"
+        >
+          No hay inquilinos libres disponibles. Registra uno primero en la sección Inquilinos.
+        </p>
+      </div>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Seleccionar Propiedad / Edificio</mat-label>
-        <mat-select
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Propiedad / Edificio
+        </label>
+        <select
           [(ngModel)]="selectedPropertyId"
           name="propertyId"
           #propertyId="ngModel"
           required
-          (selectionChange)="onPropertyChange($event.value)"
+          (ngModelChange)="onPropertyChange($event)"
+          class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none transition"
         >
-          <mat-option *ngFor="let p of properties" [value]="p.id">{{ p.name }}</mat-option>
-        </mat-select>
-        <mat-error *ngIf="propertyId.invalid && (propertyId.dirty || propertyId.touched)">
-          Seleccionar el inmueble base es obligatorio.
-        </mat-error>
-      </mat-form-field>
+          <option [ngValue]="undefined" disabled>-- Selecciona un edificio --</option>
+          <option *ngFor="let p of properties" [ngValue]="p.id">{{ p.name }}</option>
+        </select>
+      </div>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Seleccionar Piso</mat-label>
-        <mat-select
-          [(ngModel)]="selectedFloorId"
-          name="floorId"
-          required
-          [disabled]="!selectedPropertyId || availableFloors.length === 0"
-          (selectionChange)="onFloorChange($event.value)"
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Piso
+          </label>
+          <select
+            [(ngModel)]="selectedFloorId"
+            name="floorId"
+            required
+            [disabled]="!selectedPropertyId || availableFloors.length === 0"
+            (ngModelChange)="onFloorChange($event)"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50 transition"
+          >
+            <option [ngValue]="undefined" disabled>-- Selecciona piso --</option>
+            <option *ngFor="let f of availableFloors" [ngValue]="f.id">Piso {{ f.level }}</option>
+          </select>
+          <p
+            *ngIf="selectedPropertyId && availableFloors.length === 0"
+            class="mt-1 text-xs text-amber-600 dark:text-amber-400"
+          >
+            No hay cuartos vacíos en este edificio.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Habitación Disponible
+          </label>
+          <select
+            [(ngModel)]="contract.unitId"
+            name="unitId"
+            #unitId="ngModel"
+            required
+            [disabled]="!selectedFloorId || availableUnits.length === 0"
+            (ngModelChange)="onUnitChange($event)"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50 transition"
+          >
+            <option [ngValue]="0" disabled>-- Selecciona cuarto --</option>
+            <option *ngFor="let u of availableUnits" [ngValue]="u.id">
+              {{ u.unitNumber }} · {{ u.type }} (S/ {{ u.price }})
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Datepicker de Angular Material (mantenido en modo híbrido para máxima comodidad) -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Fecha de Inicio / Día de Pago
+        </label>
+        <mat-form-field appearance="outline" class="w-full cuartech-datepicker-field">
+          <input
+            matInput
+            [matDatepicker]="picker"
+            [(ngModel)]="contract.startDate"
+            name="startDate"
+            #startDate="ngModel"
+            required
+            placeholder="Selecciona una fecha"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+          <mat-hint>Permite registrar también contratos con fecha anterior</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          Mensualidad Pactada (S/)
+        </label>
+        <div
+          class="flex items-center overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 focus-within:border-emerald-500 focus-within:bg-white dark:focus-within:bg-slate-800 transition"
         >
-          <mat-option *ngFor="let f of availableFloors" [value]="f.id">
-            Piso {{ f.level }}
-          </mat-option>
-        </mat-select>
-        <mat-hint class="hint-text" *ngIf="selectedPropertyId && availableFloors.length === 0">
-          No hay pisos con cuartos vacíos en este edificio
-        </mat-hint>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Seleccionar Habitación Disponible</mat-label>
-        <mat-select
-          [(ngModel)]="contract.unitId"
-          name="unitId"
-          #unitId="ngModel"
-          required
-          [disabled]="!selectedFloorId || availableUnits.length === 0"
-          (selectionChange)="onUnitChange($event.value)"
+          <span
+            class="border-r border-slate-200 dark:border-slate-700 px-3.5 py-3 text-sm font-bold text-emerald-700 dark:text-emerald-400 bg-slate-100/70 dark:bg-slate-800"
+          >
+            S/
+          </span>
+          <input
+            type="number"
+            [(ngModel)]="contract.monthlyRent"
+            name="monthlyRent"
+            #monthlyRent="ngModel"
+            required
+            min="1"
+            class="w-full bg-transparent px-4 py-3 text-sm font-bold text-slate-900 dark:text-white focus:outline-none"
+          />
+        </div>
+        <p
+          *ngIf="monthlyRent.invalid && (monthlyRent.dirty || monthlyRent.touched)"
+          class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400"
         >
-          <mat-option *ngFor="let u of availableUnits" [value]="u.id">
-            {{ u.unitNumber }} - {{ u.type }} (S/ {{ u.price }})
-          </mat-option>
-        </mat-select>
-        <mat-error *ngIf="unitId.invalid && (unitId.dirty || unitId.touched)">
-          Debes vincular una unidad disponible.
-        </mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Fecha de Inicio / Pago</mat-label>
-        <input
-          matInput
-          [matDatepicker]="picker"
-          [(ngModel)]="contract.startDate"
-          name="startDate"
-          #startDate="ngModel"
-          required
-          placeholder="Selecciona una fecha"
-        />
-        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-        <mat-datepicker #picker></mat-datepicker>
-        <mat-hint class="hint-text">Permite regularizar ingresos de contratos históricos</mat-hint>
-        <mat-error *ngIf="startDate.invalid && (startDate.dirty || startDate.touched)">
-          La fecha de inicio es requerida.
-        </mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Mensualidad Pactada (S/)</mat-label>
-        <input
-          matInput
-          type="number"
-          [(ngModel)]="contract.monthlyRent"
-          name="monthlyRent"
-          #monthlyRent="ngModel"
-          required
-          min="1"
-        />
-        <mat-error *ngIf="monthlyRent.invalid && (monthlyRent.dirty || monthlyRent.touched)">
           Ingresa un monto de alquiler válido mayor a 0.
-        </mat-error>
-      </mat-form-field>
+        </p>
+      </div>
 
-      <div class="form-actions">
-        <button mat-stroked-button type="button" (click)="goBack()" class="btn-cancel">
-          CANCELAR
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <button
+          type="button"
+          (click)="goBack()"
+          class="rounded-xl border border-slate-300 dark:border-slate-700 px-5 py-3 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+        >
+          Cancelar
         </button>
-        <button mat-flat-button type="submit" class="btn-submit" [disabled]="leaseForm.invalid">
-          <mat-icon>gavel</mat-icon>
-          <span>FIRMAR CONTRATO</span>
+        <button
+          type="submit"
+          [disabled]="leaseForm.invalid || !contract.tenantId || !contract.unitId || saving"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-6 py-3 text-sm font-bold text-white shadow-sm transition cursor-pointer"
+        >
+          <mat-icon class="!text-[18px] !w-[18px] !h-[18px]">gavel</mat-icon>
+          <span>{{ saving ? 'Guardando...' : 'Firmar Contrato' }}</span>
         </button>
       </div>
     </form>
-  </mat-card>
+  </div>
 </div>

@@ -6,14 +6,14 @@ import { LeaseService } from '../../services/lease';
 import { PropertyService } from '../../services/property';
 import { Lease } from '../../models/lease.model';
 import { Property } from '../../models/property.model';
+import { extractApiErrorMessage } from '../../core/utils/error.util';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog';
+import { LeasePaymentsDialogComponent } from '../shared/lease-payments-dialog/lease-payments-dialog';
 
-import { MatTableModule } from '@angular/material/table';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-lease-list',
@@ -21,13 +21,10 @@ import { MatTooltipModule } from '@angular/material/tooltip';
   imports: [
     CommonModule,
     FormsModule,
-    MatTableModule,
-    MatButtonModule,
     MatIconModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatSelectModule,
     MatTooltipModule,
+    MatDialogModule,
+    MatSnackBarModule,
   ],
   templateUrl: './lease-list.html',
   styleUrl: './lease-list.css',
@@ -36,14 +33,83 @@ export class LeaseListComponent implements OnInit {
   private leaseService = inject(LeaseService);
   private propertyService = inject(PropertyService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
+  private snackBar = inject(MatSnackBar);
   private cdr = inject(ChangeDetectorRef);
 
   leases: Lease[] = [];
   properties: Property[] = [];
+  busyLeaseId: number | null = null;
 
   selectedProperty?: number;
   selectedStatus: string = '';
   selectedPaymentStatus: string = '';
+  searchTerm: string = '';
+
+  get filteredLeases(): Lease[] {
+    const term = this.searchTerm.trim().toLowerCase();
+    if (!term) return this.leases;
+
+    return this.leases.filter((lease) => {
+      const fullName = `${lease.tenant?.firstName || ''} ${lease.tenant?.lastName || ''}`.toLowerCase();
+      const dni = (lease.tenant?.dni || '').toLowerCase();
+      const unit = (lease.unit?.unitNumber || '').toLowerCase();
+      const prop = (lease.unit?.floor?.property?.name || '').toLowerCase();
+      return (
+        fullName.includes(term) ||
+        dni.includes(term) ||
+        unit.includes(term) ||
+        prop.includes(term)
+      );
+    });
+  }
+
+  getBillingDay(startDate?: string): number | null {
+    if (!startDate) return null;
+    const match = /^\d{4}-\d{2}-(\d{2})/.exec(startDate);
+    if (match) return parseInt(match[1], 10);
+    const parsed = new Date(startDate);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.getUTCDate();
+  }
+
+  resendReminder(lease: Lease) {
+    if (lease.id === undefined || this.busyLeaseId === lease.id) return;
+
+    const tenantName = lease.tenant?.firstName || 'el inquilino';
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        title: 'Reenviar recordatorio de cobro',
+        message: `¿Deseas enviar nuevamente el recordatorio de pago por WhatsApp a ${tenantName} (Cuarto ${lease.unit?.unitNumber})?`,
+        confirmText: 'Sí, enviar recordatorio',
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+
+      this.busyLeaseId = lease.id;
+      this.cdr.detectChanges();
+
+      this.leaseService.sendReminder(lease.id).subscribe({
+        next: (res) => {
+          this.busyLeaseId = null;
+          this.cdr.detectChanges();
+          this.snackBar.open(res.message || 'Recordatorio enviado por WhatsApp.', 'Cerrar', {
+            duration: 3500,
+          });
+        },
+        error: (err) => {
+          this.busyLeaseId = null;
+          this.cdr.detectChanges();
+          this.snackBar.open(
+            extractApiErrorMessage(err, 'No se pudo reenviar el recordatorio por WhatsApp.'),
+            'Cerrar',
+            { duration: 4500 },
+          );
+        },
+      });
+    });
+  }
 
   displayedColumns: string[] = ['tenant', 'room', 'rent', 'status', 'actions'];
 
@@ -70,11 +136,6 @@ export class LeaseListComponent implements OnInit {
     });
   }
 
-  /**
-   * 🔥 INTERCEPTOR INTELIGENTE DE FILTROS:
-   * Si el usuario selecciona contratos finalizados, reseteamos el estado del recibo
-   * ya que no tiene coherencia cruzar flujos históricos con alertas de cobranza activas.
-   */
   onStatusChange() {
     if (this.selectedStatus === 'finalizado') {
       this.selectedPaymentStatus = '';
@@ -94,64 +155,147 @@ export class LeaseListComponent implements OnInit {
           this.leases = data;
           this.cdr.detectChanges();
         },
-        error: (err) => console.error('Error al filtrar contratos', err),
+        error: (err) => {
+          this.snackBar.open(
+            extractApiErrorMessage(err, 'No se pudieron cargar los contratos.'),
+            'Cerrar',
+            { duration: 4000 },
+          );
+        },
       });
+  }
+
+  openPaymentHistory(lease: Lease) {
+    this.dialog.open(LeasePaymentsDialogComponent, {
+      data: { lease },
+      width: '92vw',
+      maxWidth: '520px',
+    });
   }
 
   togglePaymentStatus(lease: Lease) {
-    if (lease.id === undefined) return;
+    if (lease.id === undefined || this.busyLeaseId === lease.id) return;
 
-    const nextStatus = lease.paymentStatus === 'al_dia' ? 'pendiente' : 'al_dia';
+    const nextStatus: 'al_dia' | 'pendiente' =
+      lease.paymentStatus === 'al_dia' ? 'pendiente' : 'al_dia';
 
-    const mensajeAlerta =
-      nextStatus === 'pendiente'
-        ? `⚠️ ¿Estás seguro de cambiar el estado a PENDIENTE?\nSe enviará AUTOMÁTICAMENTE una notificación de cobranza por WhatsApp con tus datos de Yape/BCP a ${lease.tenant?.firstName}.`
-        : `✅ ¿Deseas confirmar que el inquilino ya pagó?\nSe enviará un mensaje de agradecimiento por WhatsApp a ${lease.tenant?.firstName} calculando su próximo aniversario de pago.`;
+    const tenantName = lease.tenant?.firstName || 'el inquilino';
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        title: nextStatus === 'pendiente' ? 'Marcar pago pendiente' : 'Confirmar pago recibido',
+        message:
+          nextStatus === 'pendiente'
+            ? `¿Deseas cambiar el estado a PENDIENTE?\nSe enviará automáticamente un recordatorio de cobro por WhatsApp con tus datos de Yape/BCP a ${tenantName}.`
+            : `¿Deseas confirmar que ${tenantName} ya realizó el pago?\nSe registrará en el historial y se enviará un mensaje de confirmación por WhatsApp.`,
+        confirmText: nextStatus === 'pendiente' ? 'Sí, marcar pendiente' : 'Sí, confirmar pago',
+        isDanger: nextStatus === 'pendiente',
+      },
+    });
 
-    if (confirm(mensajeAlerta)) {
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+
+      this.busyLeaseId = lease.id;
+      this.cdr.detectChanges();
+
       this.leaseService.updatePaymentStatus(lease.id, nextStatus).subscribe({
         next: () => {
+          this.busyLeaseId = null;
+          this.snackBar.open(
+            nextStatus === 'pendiente'
+              ? 'Recibo marcado como pendiente.'
+              : '¡Pago confirmado y registrado en el historial!',
+            'Cerrar',
+            { duration: 3500 },
+          );
           this.applyFilters();
         },
-        error: (err) => alert('No se pudo actualizar el estado de pago de la renta.'),
+        error: (err) => {
+          this.busyLeaseId = null;
+          this.cdr.detectChanges();
+          this.snackBar.open(
+            extractApiErrorMessage(err, 'No se pudo actualizar el estado de pago.'),
+            'Cerrar',
+            { duration: 4000 },
+          );
+        },
       });
-    }
+    });
   }
 
   terminateContract(id: number | undefined) {
-    if (id === undefined) return;
+    if (id === undefined || this.busyLeaseId === id) return;
 
-    if (
-      confirm(
-        '¿Estás seguro de finalizar este contrato? Se registrará la fecha de salida y el cuarto volverá a estar DISPONIBLE de inmediato.',
-      )
-    ) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        title: 'Finalizar contrato',
+        message:
+          'Se registrará la fecha de salida y la habitación volverá a estar DISPONIBLE de inmediato.',
+        confirmText: 'Finalizar contrato',
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+
+      this.busyLeaseId = id;
+      this.cdr.detectChanges();
+
       this.leaseService.terminate(id).subscribe({
         next: () => {
-          alert('Contrato finalizado con éxito.');
+          this.busyLeaseId = null;
+          this.snackBar.open('Contrato finalizado con éxito.', 'Cerrar', { duration: 3500 });
           this.applyFilters();
         },
-        error: (err) => alert('Error al finalizar el contrato.'),
+        error: (err) => {
+          this.busyLeaseId = null;
+          this.cdr.detectChanges();
+          this.snackBar.open(
+            extractApiErrorMessage(err, 'Error al finalizar el contrato.'),
+            'Cerrar',
+            { duration: 4000 },
+          );
+        },
       });
-    }
+    });
   }
 
   deleteContract(id: number | undefined) {
-    if (id === undefined) return;
+    if (id === undefined || this.busyLeaseId === id) return;
 
-    if (
-      confirm(
-        '🚨 ¿Deseas ELIMINAR permanentemente este contrato? Esto liberará la habitación a estado disponible y borrará el historial de raíz.',
-      )
-    ) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      data: {
+        title: 'Eliminar contrato permanentemente',
+        message:
+          'Esto liberará la habitación a estado disponible y borrará el contrato y su historial de pagos de raíz.',
+        confirmText: 'Sí, eliminar',
+        isDanger: true,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+
+      this.busyLeaseId = id;
+      this.cdr.detectChanges();
+
       this.leaseService.delete(id).subscribe({
         next: () => {
-          alert('Contrato eliminado del sistema.');
+          this.busyLeaseId = null;
+          this.snackBar.open('Contrato eliminado del sistema.', 'Cerrar', { duration: 3500 });
           this.applyFilters();
         },
-        error: (err) => alert('Error al eliminar.'),
+        error: (err) => {
+          this.busyLeaseId = null;
+          this.cdr.detectChanges();
+          this.snackBar.open(
+            extractApiErrorMessage(err, 'No se pudo eliminar el contrato.'),
+            'Cerrar',
+            { duration: 4000 },
+          );
+        },
       });
-    }
+    });
   }
 
   goToCreate() {

@@ -1,87 +1,83 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { WhatsappService } from '../../services/whatsapp';
+import { FormsModule } from '@angular/forms';
+import { WhatsappConnectionStatus, WhatsappService } from '../../services/whatsapp';
+import { extractApiErrorMessage } from '../../core/utils/error.util';
 import { Subscription } from 'rxjs';
 import * as QRCode from 'qrcode';
 
-// Material
-import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 @Component({
   selector: 'app-whatsapp-connect',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatProgressSpinnerModule, MatIconModule, MatButtonModule],
+  imports: [CommonModule, FormsModule, MatProgressSpinnerModule, MatIconModule, MatSnackBarModule],
   templateUrl: './whatsapp-connect.html',
   styleUrl: './whatsapp-connect.css',
 })
 export class WhatsappConnectComponent implements OnInit, OnDestroy {
   private whatsappService = inject(WhatsappService);
+  private snackBar = inject(MatSnackBar);
   private cdr = inject(ChangeDetectorRef);
 
-  status: 'DISCONNECTED' | 'LOADING' | 'CONNECTED' = 'LOADING';
+  status: WhatsappConnectionStatus = 'LOADING';
   qrCodeDataUrl: string = '';
+  connectedPhone: string | null = null;
+  testPhoneInput: string = '';
+  sendingTest = false;
 
   private subs: Subscription[] = [];
 
   ngOnInit() {
-    // 1. Abrimos el canal síncrono del WebSocket enviando las credenciales de mi sesión
     this.whatsappService.connectSocket();
+    this.loadInitialStatus();
 
-    // Función reutilizable para cargar el estado inicial aislado por HTTP
-    const cargarEstadoHttp = () => {
-      this.whatsappService.getInitialStatus().subscribe({
-        next: (res) => {
-          this.status = res.status;
-          if (res.qr) {
-            this.generateNativeQr(res.qr);
-          } else {
-            this.qrCodeDataUrl = '';
-          }
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('Error al obtener estado inicial por HTTP:', err);
-          this.status = 'DISCONNECTED';
-          this.cdr.detectChanges();
-        },
-      });
-    };
-
-    // 2. Ejecutamos la carga inicial al montar el componente
-    cargarEstadoHttp();
-
-    // 3. Escucha de cambios de estado en tiempo real filtrados por usuario
     const statusSub = this.whatsappService.onStatusChanged.subscribe((newStatus) => {
       this.status = newStatus;
 
       if (newStatus === 'CONNECTED') {
         this.qrCodeDataUrl = '';
-      }
-
-      if (newStatus === 'DISCONNECTED') {
+        // Consultamos el número vinculado recién conectado
+        this.loadInitialStatus();
+      } else {
         this.qrCodeDataUrl = '';
-        this.status = 'LOADING'; // Muestra el spinner con gracia
-
-        setTimeout(() => {
-          console.log('Reenganchando flujo de QR tras desvinculación pacífica...');
-          cargarEstadoHttp();
-        }, 3000); // Damos 3 segundos para que el backend destruya y re-inicialice Puppeteer
+        this.connectedPhone = null;
       }
 
       this.cdr.detectChanges();
     });
 
-    // 4. Escucha de códigos QR en tiempo real filtrados por usuario
     const qrSub = this.whatsappService.onQrCodeGenerated.subscribe((qrText) => {
       this.status = 'DISCONNECTED';
-      this.generateNativeQr(qrText);
+      this.connectedPhone = null;
+      void this.generateNativeQr(qrText);
       this.cdr.detectChanges();
     });
 
     this.subs.push(statusSub, qrSub);
+  }
+
+  private loadInitialStatus() {
+    const httpSub = this.whatsappService.getInitialStatus().subscribe({
+      next: (res) => {
+        this.status = res.status;
+        this.connectedPhone = res.connectedPhone || null;
+        if (res.qr) {
+          void this.generateNativeQr(res.qr);
+        } else {
+          this.qrCodeDataUrl = '';
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error al obtener estado inicial de WhatsApp:', err);
+        this.status = 'DISCONNECTED';
+        this.cdr.detectChanges();
+      },
+    });
+    this.subs.push(httpSub);
   }
 
   async generateNativeQr(qrText: string) {
@@ -100,15 +96,51 @@ export class WhatsappConnectComponent implements OnInit, OnDestroy {
     }
   }
 
-  onLogout() {
-    this.status = 'LOADING';
+  sendTestMessage() {
+    if (this.sendingTest) return;
+
+    const cleaned = this.testPhoneInput.trim();
+    if (cleaned && !/^\+?[0-9]{9,15}$/.test(cleaned)) {
+      this.snackBar.open(
+        'Ingresa un número válido (ej. 987654321) o déjalo vacío para enviártelo a ti mismo.',
+        'Cerrar',
+        { duration: 4000 },
+      );
+      return;
+    }
+
+    this.sendingTest = true;
     this.cdr.detectChanges();
 
-    this.whatsappService.logoutSession().subscribe({
+    const sub = this.whatsappService.sendTestMessage(cleaned || undefined).subscribe({
       next: (res) => {
-        console.log(res.message);
-        this.qrCodeDataUrl = '';
-        this.status = 'DISCONNECTED';
+        this.sendingTest = false;
+        this.cdr.detectChanges();
+        this.snackBar.open(res.message || '¡Mensaje de prueba enviado!', 'Cerrar', {
+          duration: 4000,
+        });
+      },
+      error: (err) => {
+        this.sendingTest = false;
+        this.cdr.detectChanges();
+        this.snackBar.open(
+          extractApiErrorMessage(err, 'No se pudo enviar el mensaje de prueba.'),
+          'Cerrar',
+          { duration: 4500 },
+        );
+      },
+    });
+    this.subs.push(sub);
+  }
+
+  onLogout() {
+    this.status = 'LOADING';
+    this.qrCodeDataUrl = '';
+    this.connectedPhone = null;
+    this.cdr.detectChanges();
+
+    const logoutSub = this.whatsappService.logoutSession().subscribe({
+      next: () => {
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -117,6 +149,7 @@ export class WhatsappConnectComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
     });
+    this.subs.push(logoutSub);
   }
 
   ngOnDestroy() {
